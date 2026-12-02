@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const { leereKarte, neueKategorie, neuerArtikel } = require('./karte');
-const { leererStand, bestellungAnnehmen, statusSetzen, abrechnung } = require('./bestellungen');
+const { leererStand, bestellungAnnehmen, statusSetzen } = require('./bestellungen');
 
 function beispiel() {
   const karte = leereKarte();
@@ -25,7 +25,7 @@ test('Preise und Summe rechnet das Tablet, Preise vom Handy zählen nicht', () =
 
 test('Nummern laufen hoch, doppelt gesendet gibt keine zweite Nummer', () => {
   const { karte, bier, stand } = beispiel();
-  const d = { id: 'x', tisch: 'theke', posten: [{ id: bier.id, anzahl: 1 }] };
+  const d = { id: 'x', tisch: '5', posten: [{ id: bier.id, anzahl: 1 }] };
   assert.strictEqual(bestellungAnnehmen(d, karte, stand).bestellung.nummer, 1);
   assert.strictEqual(bestellungAnnehmen(d, karte, stand).bestellung.nummer, 1);
   assert.strictEqual(bestellungAnnehmen({ ...d, id: 'y' }, karte, stand).bestellung.nummer, 2);
@@ -43,6 +43,8 @@ test('Ausverkauft, unbekannt, falsche Anzahl, Tisch oder leer wird abgelehnt', (
     { id: 'e', tisch: '5', posten: p(bier.id, 100) },
     { id: 'f', tisch: '5', posten: [{ id: bier.id, anzahl: 1 }, { id: bier.id, anzahl: 1 }] },
     { id: 'g', tisch: '<b>', posten: p(bier.id, 1) },
+    { id: 'g2', tisch: 'theke', posten: p(bier.id, 1) },
+    { id: 'g3', tisch: '1234', posten: p(bier.id, 1) },
     { id: 'h', tisch: '5', posten: [] },
     { id: 'i', tisch: '5' },
     { tisch: '5', posten: p(bier.id, 1) },
@@ -53,45 +55,51 @@ test('Ausverkauft, unbekannt, falsche Anzahl, Tisch oder leer wird abgelehnt', (
   assert.deepStrictEqual(stand, leererStand());
 });
 
-test('Status: neu → fertig → erledigt, Endstände bleiben, Unbekanntes ändert nichts', () => {
+test('Sorten: Sorte nötig, muss auf der Karte stehen, bei Artikeln ohne Sorten verboten', () => {
+  const { karte, bier, cola, stand } = beispiel();
+  bier.sorten = ['Bier', 'Radler'];
+  const fehler = (posten) => bestellungAnnehmen({ id: 'z' + Math.random(), tisch: '5', posten }, karte, stand).fehler;
+  assert.match(fehler([{ id: bier.id, anzahl: 1 }]), /Bitte bei „Bier“ eine Sorte wählen\./);
+  assert.match(fehler([{ id: bier.id, sorte: '', anzahl: 1 }]), /Sorte wählen/);
+  assert.match(fehler([{ id: bier.id, sorte: 'Cola-Bier', anzahl: 1 }]), /„Cola-Bier“ gibt es bei „Bier“ nicht mehr\./);
+  assert.match(fehler([{ id: bier.id, sorte: 'radler', anzahl: 1 }]), /nicht mehr/); // genau wie auf der Karte
+  assert.match(fehler([{ id: bier.id, sorte: 5, anzahl: 1 }]), /nicht mehr/);
+  assert.ok(fehler([{ id: bier.id, sorte: 'x'.repeat(100), anzahl: 1 }]).length < 80); // Text gekürzt
+  assert.match(fehler([{ id: cola.id, sorte: 'Radler', anzahl: 1 }]), /nicht mehr auf der Karte/);
+  assert.match(fehler([{ id: bier.id, sorte: 'Radler', anzahl: 1 }, { id: bier.id, sorte: 'Radler', anzahl: 2 }]), /nicht mehr auf der Karte/);
+  assert.deepStrictEqual(stand, leererStand());
+  // ohne Sorten sind fehlend, null und '' in Ordnung
+  for (const sorte of [undefined, null, '']) assert.ok(bestellungAnnehmen({ id: 'o' + sorte, tisch: '5', posten: [{ id: cola.id, sorte, anzahl: 1 }] }, karte, stand).bestellung);
+});
+
+test('Sorten: zwei Sorten desselben Artikels in einer Bestellung, Name und Summe stimmen', () => {
+  const { karte, bier, cola, stand } = beispiel();
+  bier.sorten = ['Bier', 'Radler'];
+  const { bestellung, fehler } = bestellungAnnehmen({ id: 'a', tisch: '5', posten: [
+    { id: bier.id, sorte: 'Radler', anzahl: 2 }, { id: bier.id, sorte: 'Bier', anzahl: 3 }, { id: cola.id, anzahl: 1 },
+  ] }, karte, stand, 1000);
+  assert.strictEqual(fehler, undefined);
+  assert.deepStrictEqual(bestellung.posten, [
+    { id: bier.id, sorte: 'Radler', name: 'Bier: Radler', preis: 300, anzahl: 2 },
+    { id: bier.id, sorte: 'Bier', name: 'Bier: Bier', preis: 300, anzahl: 3 },
+    { id: cola.id, name: 'Cola', preis: 250, anzahl: 1 },
+  ]);
+  assert.strictEqual(bestellung.summe, 1750);
+});
+
+test('Status: neu → erledigt oder abgelehnt, Endstände bleiben, Unbekanntes ändert nichts', () => {
   const { karte, bier, stand } = beispiel();
-  const id = (n) => bestellungAnnehmen({ id: n, tisch: 'theke', posten: [{ id: bier.id, anzahl: 1 }] }, karte, stand).bestellung.id;
+  const id = (n) => bestellungAnnehmen({ id: n, tisch: '5', posten: [{ id: bier.id, anzahl: 1 }] }, karte, stand).bestellung.id;
   id('a'); id('b'); id('c');
-  assert.strictEqual(statusSetzen(stand, 'a', 'fertig').status, 'fertig');
-  assert.strictEqual(statusSetzen(stand, 'a', 'fertig'), null); // doppelter Tipp
+  assert.strictEqual(statusSetzen(stand, 'a', 'fertig'), null); // gibt es nicht mehr
   assert.strictEqual(statusSetzen(stand, 'a', 'erledigt').status, 'erledigt');
-  assert.strictEqual(statusSetzen(stand, 'b', 'erledigt').status, 'erledigt'); // ohne Fertig-Schritt
+  assert.strictEqual(statusSetzen(stand, 'a', 'erledigt'), null); // doppelter Tipp
   assert.strictEqual(statusSetzen(stand, 'c', 'abgelehnt').status, 'abgelehnt');
   for (const s of ['neu', 'fertig', 'erledigt', 'abgelehnt']) {
     assert.strictEqual(statusSetzen(stand, 'a', s), null);
     assert.strictEqual(statusSetzen(stand, 'c', s), null);
   }
-  assert.strictEqual(statusSetzen(stand, 'zzz', 'fertig'), null);
-  assert.strictEqual(statusSetzen(stand, 'c', 'quatsch'), null);
-  assert.deepStrictEqual(stand.liste.map((b) => b.status), ['erledigt', 'erledigt', 'abgelehnt']);
-});
-
-test('Abrechnung: nur Bezahltes zählt, je Artikel und Preis eine Zeile, neuester Name', () => {
-  const { karte, bier, cola, stand } = beispiel();
-  assert.deepStrictEqual(abrechnung(stand), { verkauft: [], umsatz: 0, offen: [], abgelehnt: [] });
-  const bestelle = (id, posten) => bestellungAnnehmen({ id, tisch: 'theke', posten }, karte, stand);
-  cola.name = 'Äppler'; // deutsche Sortierung: Ä vor P
-  bestelle('a', [{ id: bier.id, anzahl: 2 }, { id: cola.id, anzahl: 1 }]);
-  bier.name = 'Pils'; // nur der Name neu: gleiche Zeile
-  bestelle('b', [{ id: bier.id, anzahl: 1 }]);
-  bier.preis = 250; // neuer Preis: zweite Zeile
-  bestelle('c', [{ id: bier.id, anzahl: 1 }]);
-  for (const id of ['d', 'e', 'f']) bestelle(id, [{ id: cola.id, anzahl: 5 }]);
-  for (const id of ['a', 'b', 'c']) statusSetzen(stand, id, 'erledigt');
-  statusSetzen(stand, 'e', 'fertig');
-  statusSetzen(stand, 'f', 'abgelehnt');
-  const a = abrechnung(stand);
-  assert.deepStrictEqual(a.verkauft, [
-    { name: 'Äppler', preis: 250, anzahl: 1, betrag: 250 },
-    { name: 'Pils', preis: 250, anzahl: 1, betrag: 250 },
-    { name: 'Pils', preis: 300, anzahl: 3, betrag: 900 },
-  ]);
-  assert.strictEqual(a.umsatz, 1400);
-  assert.deepStrictEqual(a.offen.map((b) => b.id), ['d', 'e']);
-  assert.deepStrictEqual(a.abgelehnt.map((b) => b.id), ['f']);
+  assert.strictEqual(statusSetzen(stand, 'zzz', 'erledigt'), null);
+  assert.strictEqual(statusSetzen(stand, 'b', 'quatsch'), null);
+  assert.deepStrictEqual(stand.liste.map((b) => b.status), ['erledigt', 'neu', 'abgelehnt']);
 });

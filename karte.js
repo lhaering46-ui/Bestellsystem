@@ -16,6 +16,23 @@ function preisText(cent) {
   return Math.floor(cent / 100) + ',' + String(cent % 100).padStart(2, '0');
 }
 
+// Menge aus dem Eingabefeld am Handy: "", "5", "150", "abc" -> 0, 5, 99, alter Wert (alt). Immer 0 bis 99.
+function mengeLesen(text, alt) {
+  const t = String(text).trim();
+  if (t === '') return 0;
+  return /^\d+$/.test(t) ? Math.min(99, Number(t)) : alt;
+}
+
+// "Bier, Radler , ,Cola-Bier, bier" -> ['Bier', 'Radler', 'Cola-Bier']. Höchstens 20 Sorten, Namen höchstens 40 Zeichen.
+// Doppelte ohne Rücksicht auf Groß/Klein, die erste Schreibweise gewinnt. Ein Komma kommt in einer Sorte nie vor (Korb-Schlüssel am Handy).
+function sortenLesen(text) {
+  const liste = [];
+  for (const s of String(text).split(',').map((t) => t.trim().slice(0, 40).trim())) {
+    if (s && !liste.some((x) => x.toLowerCase() === s.toLowerCase())) liste.push(s);
+  }
+  return liste.slice(0, 20);
+}
+
 function neueKategorie(karte, name) {
   const kat = { id: karte.naechsteId++, name, artikel: [] };
   karte.kategorien.push(kat);
@@ -23,7 +40,7 @@ function neueKategorie(karte, name) {
 }
 
 function neuerArtikel(karte, kat, name, preis) {
-  const art = { id: karte.naechsteId++, name, preis, aus: false };
+  const art = { id: karte.naechsteId++, name, preis, aus: false, sorten: [] };
   kat.artikel.push(art);
   return art;
 }
@@ -52,6 +69,7 @@ function karteLesen(text) {
     for (const a of kat.artikel) {
       if (!a || typeof a.name !== 'string') fehler('Artikel ohne Namen');
       if (!Number.isInteger(a.preis) || a.preis < 0) fehler('Preis bei „' + a.name + '“');
+      if (a.sorten !== undefined && (!Array.isArray(a.sorten) || a.sorten.some((s) => typeof s !== 'string'))) fehler('Sorten bei „' + a.name + '“'); // alte Karten haben keine
       pruefeId(a.id);
     }
   }
@@ -60,9 +78,9 @@ function karteLesen(text) {
     naechsteId: Math.max(0, ...ids) + 1,
     kategorien: k.kategorien.map((kat) => ({
       id: kat.id, name: kat.name,
-      artikel: kat.artikel.map((a) => ({ id: a.id, name: a.name, preis: a.preis, aus: a.aus === true })),
+      artikel: kat.artikel.map((a) => ({ id: a.id, name: a.name, preis: a.preis, aus: a.aus === true, sorten: sortenLesen((a.sorten || []).join(',')) })),
     })),
   };
 }
 
-if (typeof module !== 'undefined') module.exports = { leereKarte, preisLesen, preisText, neueKategorie, neuerArtikel, verschiebe, karteLesen }; // Node-Test; im Browser sind die Namen global
+if (typeof module !== 'undefined') module.exports = { leereKarte, preisLesen, preisText, mengeLesen, sortenLesen, neueKategorie, neuerArtikel, verschiebe, karteLesen }; // Node-Test; im Browser sind die Namen global

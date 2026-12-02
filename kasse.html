@@ -2,32 +2,29 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<script src="aktuell.js?v=20261202230105"></script>
+<script src="aktuell.js?v=20261202232727"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kasse</title>
-<link rel="stylesheet" href="stil.css?v=20261202230105">
+<link rel="stylesheet" href="stil.css?v=20261202232727">
 </head>
 <body>
-<h1>Kasse</h1>
-<p id="status" class="aus">Verbinde mit dem Internet …</p>
-<p><button id="ton" class="aus">🔕 Ton aus – tippen zum Einschalten</button></p>
+<div class="kopf">
+  <h1>Kasse</h1>
+  <p id="status" class="aus">Verbinde mit dem Internet …</p>
+  <button id="ton" class="aus">🔕 Ton aus – tippen zum Einschalten</button>
+</div>
 
-<h2>Offene Bestellungen</h2>
+<h2 class="offenkopf">Offene Bestellungen</h2>
 <div id="offen"></div>
 <p id="leer" class="klein">Keine offenen Bestellungen.</p>
 
 <details>
-<summary>Abrechnung</summary>
-<div id="abrechnung"></div>
-<p><button id="neuerAbend">Neuer Abend</button></p>
-</details>
-
-<details>
 <summary>Karte und Einstellungen</summary>
 <p>Kassen-Code: <b id="code"></b></p>
-<p class="klein">Test-Link (Theke): <a id="link"></a></p>
+<p class="klein">Test-Link (Tisch 1): <a id="link"></a></p>
 <p><button id="teilen">Link teilen</button></p>
 <p><a id="qrlink">QR-Codes drucken</a></p>
+<p><button id="neuerAbend">Neuer Abend</button><br><span class="klein">Löscht alle Bestellungen. Karte und Kassen-Code bleiben.</span></p>
 
 <h2>Karte</h2>
 <div id="karte"></div>
@@ -37,11 +34,11 @@
 <input type="file" id="datei" accept=".json,application/json" hidden></p>
 </details>
 
-<script src="peerjs.min.js?v=20261202230105"></script>
-<script src="karte.js?v=20261202230105"></script>
-<script src="bestellungen.js?v=20261202230105"></script>
-<script src="verbindung.js?v=20261202230105"></script>
-<script src="geraet.js?v=20261202230105"></script>
+<script src="peerjs.min.js?v=20261202232727"></script>
+<script src="karte.js?v=20261202232727"></script>
+<script src="bestellungen.js?v=20261202232727"></script>
+<script src="verbindung.js?v=20261202232727"></script>
+<script src="geraet.js?v=20261202232727"></script>
 <script>
   const $ = (id) => document.getElementById(id);
   const stand = JSON.parse(localStorage.getItem('bestellStand')) || leererStand();
@@ -63,7 +60,7 @@
       }
     },
   });
-  const link = new URL('bestellen.html?kasse=' + kasse.code + '&tisch=theke', location.href).href;
+  const link = new URL('bestellen.html?kasse=' + kasse.code + '&tisch=1', location.href).href;
   $('code').textContent = kasse.code;
   $('qrlink').href = 'qr.html?kasse=' + kasse.code;
   $('link').textContent = $('link').href = link;
@@ -88,22 +85,20 @@
   };
 
   function zeichneBestellungen() {
-    const offen = stand.liste.filter((b) => b.status === 'neu' || b.status === 'fertig');
+    const offen = stand.liste.filter((b) => b.status === 'neu');
     $('leer').hidden = offen.length > 0;
     $('offen').innerHTML = offen.map((b) => `
-      <div class="bestellung ${b.status}" data-id="${esc(b.id)}">
+      <div class="bestellung" data-id="${esc(b.id)}">
         <div class="bkopf"><span class="nummer">Nr. ${b.nummer}</span>
-          <b>${b.tisch === 'theke' ? 'Theke – abholen' : 'Tisch ' + esc(b.tisch) + ' – bringen'}</b>
-          <span class="klein">${new Date(b.zeit).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}${b.status === 'fertig' ? ' · fertig' : ''}</span></div>
+          <b>Tisch ${esc(b.tisch)}</b>
+          <span class="klein">${new Date(b.zeit).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}</span></div>
         ${b.posten.map((p) => `<div>${p.anzahl} × ${esc(p.name)}</div>`).join('')}
         <p class="summe"><b>${preisText(b.summe)} €</b></p>
         <div class="tun">
-          ${b.status === 'neu' ? '<button data-tat="fertig">Fertig</button>' : ''}
-          <button data-tat="erledigt" class="gruen">Erledigt (bezahlt)</button>
+          <button data-tat="erledigt" class="gruen">Erledigt</button>
           <button data-tat="abgelehnt">Ablehnen</button>
         </div>
       </div>`).join('');
-    zeichneAbrechnung(); // hier läuft jede Änderung an den Bestellungen durch
   }
 
   $('offen').onclick = (e) => {
@@ -120,26 +115,11 @@
     zeichneBestellungen();
   };
 
-  // ---- Abrechnung ----
-  // Nur den Inhalt neu zeichnen, nicht das <details>: so bleibt der Bereich offen.
-  function zeichneAbrechnung() {
-    const { verkauft, umsatz, offen, abgelehnt } = abrechnung(stand);
-    const reihe = (text, cent) => `<div class="rzeile"><span>${text}</span><span>${preisText(cent)} €</span></div>`;
-    const bestellListe = (liste) => liste.map((b) => reihe(`Nr. ${b.nummer} · ${b.tisch === 'theke' ? 'Theke' : 'Tisch ' + esc(b.tisch)}`, b.summe)).join('') || '<p class="klein">Keine.</p>';
-    $('abrechnung').innerHTML = `
-      <h2>Verkauft (bezahlt)</h2>
-      ${verkauft.map((z) => reihe(`${z.anzahl} × ${esc(z.name)} <span class="klein">je ${preisText(z.preis)} €</span>`, z.betrag)).join('') || '<p class="klein">Noch nichts bezahlt.</p>'}
-      <p class="summe"><b>Gesamtumsatz: ${preisText(umsatz)} €</b></p>
-      <h2>Noch offen</h2>
-      ${bestellListe(offen)}
-      <h2>Abgelehnt</h2>
-      ${bestellListe(abgelehnt)}`;
-  }
-
+  // ---- Neuer Abend ----
   $('neuerAbend').onclick = () => {
-    const { umsatz, offen } = abrechnung(stand);
-    const warnung = offen.length ? `\nAchtung: noch ${offen.length} offene Bestellung${offen.length > 1 ? 'en' : ''}!` : '';
-    if (!confirm(`Neuen Abend beginnen?\n\nGesamtumsatz: ${preisText(umsatz)} €${warnung}\n\nAlle Bestellungen werden gelöscht. Die Liste kann danach nicht zurückgeholt werden.`)) return;
+    const offen = stand.liste.filter((b) => b.status === 'neu').length;
+    const warnung = offen ? `\nAchtung: noch ${offen} offene Bestellung${offen > 1 ? 'en' : ''}!` : '';
+    if (!confirm(`Neuen Abend beginnen?${warnung}\n\nAlle Bestellungen werden gelöscht. Die Liste kann danach nicht zurückgeholt werden.`)) return;
     Object.assign(stand, leererStand()); // an Ort und Stelle: stand ist const, die Verbindung nutzt dasselbe Objekt
     localStorage.setItem('bestellStand', JSON.stringify(stand));
     zeichneBestellungen();
@@ -163,6 +143,7 @@
             <input class="preis" value="${preisText(a.preis)}" inputmode="decimal" aria-label="Preis"> €
             <label><input type="checkbox" class="aus"${a.aus ? ' checked' : ''}> ausverkauft</label>
             ${knoepfe}
+            <input class="sorten" value="${esc(a.sorten.join(', '))}" placeholder="Sorten, z. B. Bier, Radler (leer = keine)" aria-label="Sorten">
           </div>`).join('')}
         <button data-tat="neu">+ Artikel</button>
       </div>`).join('');
@@ -206,6 +187,9 @@
       if (cent === null) alert('Ungültiger Preis: ' + f.value);
       else ding.preis = cent;
       f.value = preisText(ding.preis);
+    } else if (f.classList.contains('sorten')) {
+      ding.sorten = sortenLesen(f.value);
+      f.value = ding.sorten.join(', ');
     } else if (f.classList.contains('aus')) {
       ding.aus = f.checked;
       zeile.classList.toggle('ausverkauft', ding.aus);
