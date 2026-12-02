@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const { leereKarte, neueKategorie, neuerArtikel } = require('./karte');
-const { leererStand, bestellungAnnehmen } = require('./bestellungen');
+const { leererStand, bestellungAnnehmen, statusSetzen } = require('./bestellungen');
 
 function beispiel() {
   const karte = leereKarte();
@@ -51,4 +51,22 @@ test('Ausverkauft, unbekannt, falsche Anzahl, Tisch oder leer wird abgelehnt', (
   for (const d of falsch) assert.ok(bestellungAnnehmen(d, karte, stand).fehler, JSON.stringify(d));
   assert.match(bestellungAnnehmen(falsch[0], karte, stand).fehler, /Wurst.*ausverkauft/);
   assert.deepStrictEqual(stand, leererStand());
+});
+
+test('Status: neu → fertig → erledigt, Endstände bleiben, Unbekanntes ändert nichts', () => {
+  const { karte, bier, stand } = beispiel();
+  const id = (n) => bestellungAnnehmen({ id: n, tisch: 'theke', posten: [{ id: bier.id, anzahl: 1 }] }, karte, stand).bestellung.id;
+  id('a'); id('b'); id('c');
+  assert.strictEqual(statusSetzen(stand, 'a', 'fertig').status, 'fertig');
+  assert.strictEqual(statusSetzen(stand, 'a', 'fertig'), null); // doppelter Tipp
+  assert.strictEqual(statusSetzen(stand, 'a', 'erledigt').status, 'erledigt');
+  assert.strictEqual(statusSetzen(stand, 'b', 'erledigt').status, 'erledigt'); // ohne Fertig-Schritt
+  assert.strictEqual(statusSetzen(stand, 'c', 'abgelehnt').status, 'abgelehnt');
+  for (const s of ['neu', 'fertig', 'erledigt', 'abgelehnt']) {
+    assert.strictEqual(statusSetzen(stand, 'a', s), null);
+    assert.strictEqual(statusSetzen(stand, 'c', s), null);
+  }
+  assert.strictEqual(statusSetzen(stand, 'zzz', 'fertig'), null);
+  assert.strictEqual(statusSetzen(stand, 'c', 'quatsch'), null);
+  assert.deepStrictEqual(stand.liste.map((b) => b.status), ['erledigt', 'erledigt', 'abgelehnt']);
 });

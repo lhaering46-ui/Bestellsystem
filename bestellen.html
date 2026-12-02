@@ -2,10 +2,10 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<script src="aktuell.js?v=20261202161635"></script>
+<script src="aktuell.js?v=20261202200552"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Bestellen</title>
-<link rel="stylesheet" href="stil.css?v=20261202161635">
+<link rel="stylesheet" href="stil.css?v=20261202200552">
 </head>
 <body>
 <h1 id="ort">Bestellen</h1>
@@ -25,9 +25,9 @@
   <p><button id="nochmal">Noch etwas bestellen</button></p>
 </div>
 
-<script src="peerjs.min.js?v=20261202161635"></script>
-<script src="karte.js?v=20261202161635"></script>
-<script src="verbindung.js?v=20261202161635"></script>
+<script src="peerjs.min.js?v=20261202200552"></script>
+<script src="karte.js?v=20261202200552"></script>
+<script src="verbindung.js?v=20261202200552"></script>
 <script>
   // Kasse und Tisch stehen im QR-Code: ?kasse=…&tisch=5 oder &tisch=theke
   const adresse = new URLSearchParams(location.search);
@@ -50,10 +50,15 @@
       if (!verbunden) return;
       handy.senden({ typ: 'karte?' });
       if (offen) handy.senden(offen); // Antwort ging evtl. verloren: die Kasse vergibt keine zweite Nummer
+      const ids = meine.filter((b) => b.status === 'neu' || b.status === 'fertig').map((b) => b.id);
+      if (ids.length) handy.senden({ typ: 'status?', ids }); // währenddessen verpasste Änderungen nachholen
     },
     beiNachricht(d) {
       if (d.typ === 'karte') karte = d.karte;
-      else if (offen && d.id === offen.id && d.typ === 'abgelehnt') {
+      else if (d.typ === 'status' && Array.isArray(d.liste)) {
+        for (const s of d.liste) { const b = meine.find((x) => x.id === s.id); if (b) b.status = s.status; }
+        localStorage.setItem('meineBestellungen', JSON.stringify(meine));
+      } else if (offen && d.id === offen.id && d.typ === 'abgelehnt') {
         korb.clear();
         offen.posten.forEach((p) => korb.set(p.id, p.anzahl)); // Auswahl zurück, damit der Gast nur ändern muss
         $('hinweis').textContent = 'Nicht bestellt: ' + d.grund;
@@ -95,14 +100,21 @@
     $('bestellen').disabled = !korb.size;
   }
 
+  const STATUS = (b) => ({
+    neu: ['', 'Wird zubereitet. Hier erscheint, sobald es fertig ist.'],
+    fertig: ['an', b.tisch === 'theke' ? 'Fertig – bitte an der Theke abholen!' : 'Fertig – wird gleich an Tisch ' + esc(b.tisch) + ' gebracht.'],
+    erledigt: ['', 'Erledigt. Danke!'],
+    abgelehnt: ['aus', 'Leider abgelehnt. Bitte an der Theke nachfragen.'],
+  })[b.status] || ['', '']; // unbekannter Status von einer neueren Kasse: nichts anzeigen
+
   function zeigeMeine() {
     $('meine').innerHTML = meine.map((b, i) => `
       <div class="bestellung">
         ${i ? '' : '<p>Deine Bestellung ist angekommen.</p>'}
         <p class="nummer">Nr. ${b.nummer}</p>
         ${b.posten.map((p) => `<div>${p.anzahl} × ${esc(p.name)} <span class="klein">je ${preisText(p.preis)} €</span></div>`).join('')}
-        <p class="summe"><b>${preisText(b.summe)} €</b> – bitte bar zahlen</p>
-        <p>${b.tisch === 'theke' ? 'Bitte an der Theke abholen.' : 'Wird an Tisch ' + esc(b.tisch) + ' gebracht.'}</p>
+        <p class="summe"><b>${preisText(b.summe)} €</b>${b.status === 'neu' || b.status === 'fertig' ? ' – bitte bar zahlen' : ''}</p>
+        <p class="${STATUS(b)[0]}">${STATUS(b)[1]}</p>
       </div>`).join('');
   }
 

@@ -29,4 +29,15 @@ function bestellungAnnehmen(daten, karte, stand, jetzt = Date.now()) {
   return { bestellung };
 }
 
-if (typeof module !== 'undefined') module.exports = { leererStand, bestellungAnnehmen }; // Node-Test; im Browser sind die Namen global
+// Erlaubte Wechsel: erledigt und abgelehnt sind Endstände.
+const WECHSEL = { neu: ['fertig', 'erledigt', 'abgelehnt'], fertig: ['erledigt', 'abgelehnt'] };
+
+// Gibt die geänderte Bestellung zurück, oder null (unbekannte ID, Wechsel nicht erlaubt, z. B. doppelter Tipp).
+function statusSetzen(stand, id, status) {
+  const b = stand.liste.find((x) => x.id === id);
+  if (!b || !WECHSEL[b.status]?.includes(status)) return null;
+  b.status = status;
+  return b;
+}
+
+if (typeof module !== 'undefined') module.exports = { leererStand, bestellungAnnehmen, statusSetzen }; // Node-Test; im Browser sind die Namen global

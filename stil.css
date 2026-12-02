@@ -31,3 +31,10 @@ input[type=checkbox] { width: 1.2em; height: 1.2em; vertical-align: middle; }
 .gross:disabled { background: #bbb; }
 .bestellung { background: #fff; border: 1px solid #ddd; border-radius: 10px; padding: 10px 14px; margin-bottom: 12px; }
 .nummer { font-size: 3em; font-weight: bold; margin: 0; }
+/* Bestellungen abarbeiten (Kasse) */
+.bkopf { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; }
+.bkopf .klein { margin-left: auto; }
+.bestellung.fertig { border-color: #135c22; border-width: 2px; }
+.tun { display: flex; flex-wrap: wrap; gap: 10px; }
+.tun button { flex: 1; font-size: 1.1em; padding: .8em 1em; }
+.tun .gruen { background: #135c22; color: #fff; border: none; }
