@@ -2,10 +2,10 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<script src="aktuell.js?v=20261202200552"></script>
+<script src="aktuell.js?v=20261202201602"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kasse</title>
-<link rel="stylesheet" href="stil.css?v=20261202200552">
+<link rel="stylesheet" href="stil.css?v=20261202201602">
 </head>
 <body>
 <h1>Kasse</h1>
@@ -21,6 +21,7 @@
 <p>Kassen-Code: <b id="code"></b></p>
 <p class="klein">Test-Link (Theke): <a id="link"></a></p>
 <p><button id="teilen">Link teilen</button></p>
+<p><a id="qrlink">QR-Codes drucken</a></p>
 
 <h2>Karte</h2>
 <div id="karte"></div>
@@ -30,11 +31,11 @@
 <input type="file" id="datei" accept=".json,application/json" hidden></p>
 </details>
 
-<script src="peerjs.min.js?v=20261202200552"></script>
-<script src="karte.js?v=20261202200552"></script>
-<script src="bestellungen.js?v=20261202200552"></script>
-<script src="verbindung.js?v=20261202200552"></script>
-<script src="geraet.js?v=20261202200552"></script>
+<script src="peerjs.min.js?v=20261202201602"></script>
+<script src="karte.js?v=20261202201602"></script>
+<script src="bestellungen.js?v=20261202201602"></script>
+<script src="verbindung.js?v=20261202201602"></script>
+<script src="geraet.js?v=20261202201602"></script>
 <script>
   const $ = (id) => document.getElementById(id);
   const stand = JSON.parse(localStorage.getItem('bestellStand')) || leererStand();
@@ -58,6 +59,7 @@
   });
   const link = new URL('bestellen.html?kasse=' + kasse.code + '&tisch=theke', location.href).href;
   $('code').textContent = kasse.code;
+  $('qrlink').href = 'qr.html?kasse=' + kasse.code;
   $('link').textContent = $('link').href = link;
   // shortcut: Teilen-Menü statt QR-Code, nur zum Testen bis S6.
   $('teilen').onclick = () => navigator.share ? navigator.share({ url: link }).catch(() => {}) : navigator.clipboard.writeText(link).then(() => alert('Link kopiert'));

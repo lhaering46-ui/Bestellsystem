@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<script src="aktuell.js?v=20261202201602"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QR-Codes drucken</title>
+<link rel="stylesheet" href="stil.css?v=20261202201602">
+</head>
+<body>
+<div class="nurbildschirm">
+  <h1>QR-Codes drucken</h1>
+  <p id="fehler" class="aus" hidden>Bitte zuerst die Kasse öffnen. Dort steht der Link „QR-Codes drucken“.</p>
+  <div id="steuerung">
+    <p><label>Anzahl Tische: <input type="number" id="anzahl" min="0" max="99" value="10" inputmode="numeric"></label>
+      <button id="drucken" class="gross" style="width:auto;padding:.5em 1.5em">Drucken</button></p>
+    <p class="klein">Jeder QR-Code kommt auf eine eigene A4-Seite, die Theke zuerst. Wird der Kassen-Code neu erzeugt (z. B. Browserdaten am Tablet gelöscht), müssen alle QR-Codes neu gedruckt werden.</p>
+  </div>
+</div>
+<div id="blaetter"></div>
+
+<script src="qrcode.js?v=20261202201602"></script>
+<script>
+  const $ = (id) => document.getElementById(id);
+  // Der Code kommt aus der Adresse (zum Drucken am Laptop) oder aus dem Speicher des Tablets. Erzeugt wird er nur in der Kasse.
+  const code = (new URLSearchParams(location.search).get('kasse') || localStorage.getItem('kassenCode') || '').toUpperCase();
+  const gueltig = /^[A-Z0-9]{8}$/.test(code); // sonst könnte ein Link beliebigen Text in die Seite bringen
+
+  function blatt(tisch) {
+    const q = qrcode(0, 'M');
+    q.addData(new URL('bestellen.html?kasse=' + code + '&tisch=' + tisch, location.href).href);
+    q.make();
+    const theke = tisch === 'theke';
+    return `<section class="qrblatt">
+      <h2>${theke ? 'Theke' : 'Tisch ' + tisch}</h2>
+      ${q.createSvgTag({ cellSize: 1, margin: 4, scalable: true })}
+      <p class="scannen">Scannen und bestellen</p>
+      <p>${theke ? 'Bitte selbst abholen' : 'Wir bringen es an den Tisch'}</p>
+    </section>`;
+  }
+
+  function zeichne() {
+    const n = Math.min(99, Math.max(0, parseInt($('anzahl').value) || 0));
+    $('anzahl').value = n;
+    $('blaetter').innerHTML = ['theke', ...Array.from({ length: n }, (_, i) => i + 1)].map(blatt).join('');
+  }
+
+  if (gueltig) {
+    $('anzahl').onchange = zeichne;
+    $('drucken').onclick = () => print();
+    zeichne();
+  } else {
+    $('fehler').hidden = false;
+    $('steuerung').hidden = true;
+  }
+</script>
+</body>
+</html>
