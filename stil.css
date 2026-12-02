@@ -9,3 +9,14 @@ a { color: #0b5cad; }
 .an { background: #d7f5dc; color: #135c22; }
 .aus { background: #fbdcdc; color: #8a1c1c; }
 button { font: inherit; padding: .5em 1em; border-radius: 8px; border: 1px solid #888; background: #fff; }
+h2 { margin: 1.2em 0 .4em; font-size: 1.3em; }
+input { font: inherit; padding: .3em .5em; border-radius: 8px; border: 1px solid #888; }
+input[type=checkbox] { width: 1.2em; height: 1.2em; vertical-align: middle; }
+/* Karte einrichten (Kasse) */
+.kat { background: #fff; border: 1px solid #ddd; border-radius: 10px; padding: 10px; margin-bottom: 12px; }
+.zeile { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 6px; }
+.zeile .name { flex: 1 1 10em; min-width: 0; }
+.kname { font-weight: bold; }
+.preis { width: 5em; text-align: right; }
+.zeile [data-tat] { min-width: 2.4em; padding: .4em .6em; }
+.ausverkauft .name, .ausverkauft .preis { color: #999; text-decoration: line-through; }

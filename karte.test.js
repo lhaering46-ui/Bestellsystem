@@ -1,0 +1,56 @@
+const test = require('node:test');
+const assert = require('node:assert');
+const { leereKarte, preisLesen, preisText, neueKategorie, neuerArtikel, verschiebe, karteLesen } = require('./karte');
+
+test('Preis lesen: Komma, Punkt, Euro-Zeichen, ungültig', () => {
+  assert.deepStrictEqual(['2,50', '2.5', '2', ' 3,05 € ', '0', '0,1', '12,99'].map(preisLesen), [250, 250, 200, 305, 0, 10, 1299]);
+  for (const falsch of ['', 'abc', '-1', '2,555', '2,', ',5', '1.000,00']) assert.strictEqual(preisLesen(falsch), null, falsch);
+});
+
+test('Preis anzeigen', () => {
+  assert.deepStrictEqual([250, 5, 0, 1299].map(preisText), ['2,50', '0,05', '0,00', '12,99']);
+  assert.strictEqual(preisLesen(preisText(305)), 305);
+});
+
+test('Nummern bleiben eindeutig, auch nach Löschen', () => {
+  const k = leereKarte();
+  const getraenke = neueKategorie(k, 'Getränke');
+  const cola = neuerArtikel(k, getraenke, 'Cola', 250);
+  getraenke.artikel.splice(0, 1);
+  const bier = neuerArtikel(k, getraenke, 'Bier', 300);
+  assert.notStrictEqual(bier.id, cola.id);
+  assert.notStrictEqual(bier.id, getraenke.id);
+  assert.strictEqual(bier.aus, false);
+});
+
+test('Verschieben, am Rand passiert nichts', () => {
+  const l = ['a', 'b', 'c'];
+  verschiebe(l, 0, -1); assert.deepStrictEqual(l, ['a', 'b', 'c']);
+  verschiebe(l, 0, 1); assert.deepStrictEqual(l, ['b', 'a', 'c']);
+  verschiebe(l, 2, -1); assert.deepStrictEqual(l, ['b', 'c', 'a']);
+  verschiebe(l, 2, 1); assert.deepStrictEqual(l, ['b', 'c', 'a']);
+});
+
+test('Sicherung: speichern und wieder laden ergibt dieselbe Karte', () => {
+  const k = leereKarte();
+  const essen = neueKategorie(k, 'Essen');
+  neuerArtikel(k, essen, 'Bratwurst', 350).aus = true;
+  const geladen = karteLesen(JSON.stringify(k));
+  assert.deepStrictEqual(geladen, k);
+  // Neue Nummer nach dem Laden kollidiert nicht mit vorhandenen
+  assert.strictEqual(neuerArtikel(geladen, geladen.kategorien[0], 'Pommes', 300).id, 3);
+});
+
+test('Sicherung: kaputte Dateien werden abgelehnt', () => {
+  const gut = { naechsteId: 3, kategorien: [{ id: 1, name: 'Essen', artikel: [{ id: 2, name: 'Wurst', preis: 350, aus: false }] }] };
+  const mit = (aendern) => { const k = structuredClone(gut); aendern(k); return JSON.stringify(k); };
+  assert.throws(() => karteLesen('kein json'), /keine Karte/);
+  assert.throws(() => karteLesen('null'), /beschädigt/);
+  assert.throws(() => karteLesen('{}'), /beschädigt/);
+  assert.throws(() => karteLesen(mit((k) => { k.kategorien[0].artikel[0].preis = 3.5; })), /Preis/);
+  assert.throws(() => karteLesen(mit((k) => { k.kategorien[0].artikel[0].preis = -1; })), /Preis/);
+  assert.throws(() => karteLesen(mit((k) => { k.kategorien[0].artikel[0].id = 1; })), /doppelt/);
+  assert.throws(() => karteLesen(mit((k) => { delete k.kategorien[0].artikel[0].name; })), /Namen/);
+  // Falsche naechsteId in der Datei wird korrigiert
+  assert.strictEqual(karteLesen(mit((k) => { k.naechsteId = 1; })).naechsteId, 3);
+});

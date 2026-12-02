@@ -2,10 +2,10 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<script src="aktuell.js?v=20261202155424"></script>
+<script src="aktuell.js?v=20261202160205"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kasse</title>
-<link rel="stylesheet" href="stil.css?v=20261202155424">
+<link rel="stylesheet" href="stil.css?v=20261202160205">
 </head>
 <body>
 <h1>Kasse</h1>
@@ -13,9 +13,18 @@
 <p>Kassen-Code: <b id="code"></b></p>
 <p class="klein">Test-Link (Theke): <a id="link"></a></p>
 <p><button id="teilen">Link teilen</button></p>
-<script src="peerjs.min.js?v=20261202155424"></script>
-<script src="verbindung.js?v=20261202155424"></script>
-<script src="geraet.js?v=20261202155424"></script>
+
+<h2>Karte</h2>
+<div id="karte"></div>
+<p><button id="neueKat">+ Kategorie</button></p>
+<p class="klein">Sicherung, falls das Tablet gewechselt oder geleert wird:</p>
+<p><button id="sichern">Karte sichern (Datei)</button> <button id="laden">Karte laden (Datei)</button>
+<input type="file" id="datei" accept=".json,application/json" hidden></p>
+
+<script src="peerjs.min.js?v=20261202160205"></script>
+<script src="karte.js?v=20261202160205"></script>
+<script src="verbindung.js?v=20261202160205"></script>
+<script src="geraet.js?v=20261202160205"></script>
 <script>
   const $ = (id) => document.getElementById(id);
   const kasse = koppelKasse({
@@ -30,6 +39,106 @@
   $('link').textContent = $('link').href = link;
   // shortcut: Teilen-Menü statt QR-Code, nur zum Testen bis S6.
   $('teilen').onclick = () => navigator.share ? navigator.share({ url: link }).catch(() => {}) : navigator.clipboard.writeText(link).then(() => alert('Link kopiert'));
+
+  // ---- Karte einrichten ----
+  let karte = leereKarte();
+  try { if (localStorage.getItem('karte')) karte = karteLesen(localStorage.getItem('karte')); }
+  catch (e) { alert(e.message + '\nBitte die Karte aus der Sicherung laden.'); }
+  const speichern = () => localStorage.setItem('karte', JSON.stringify(karte));
+  const esc = (s) => s.replace(/[&<>"]/g, (c) => '&#' + c.charCodeAt(0) + ';');
+  const knoepfe = '<button data-tat="hoch" aria-label="nach oben">↑</button><button data-tat="runter" aria-label="nach unten">↓</button><button data-tat="weg" aria-label="löschen">✕</button>';
+
+  function zeichne() {
+    $('karte').innerHTML = karte.kategorien.map((kat, k) => `
+      <div class="kat" data-k="${k}">
+        <div class="zeile"><input class="name kname" value="${esc(kat.name)}" aria-label="Kategorie">${knoepfe}</div>
+        ${kat.artikel.map((a, i) => `
+          <div class="zeile${a.aus ? ' ausverkauft' : ''}" data-a="${i}">
+            <input class="name" value="${esc(a.name)}" aria-label="Artikel">
+            <input class="preis" value="${preisText(a.preis)}" inputmode="decimal" aria-label="Preis"> €
+            <label><input type="checkbox" class="aus"${a.aus ? ' checked' : ''}> ausverkauft</label>
+            ${knoepfe}
+          </div>`).join('')}
+        <button data-tat="neu">+ Artikel</button>
+      </div>`).join('');
+  }
+
+  // Wohin gehört das angetippte Element: Kategorie oder Artikel, und an welcher Stelle?
+  function ziel(el) {
+    const kZeile = el.closest('[data-k]'), aZeile = el.closest('[data-a]');
+    const kat = karte.kategorien[kZeile.dataset.k];
+    return aZeile ? { kat, liste: kat.artikel, i: +aZeile.dataset.a, zeile: aZeile }
+                  : { kat, liste: karte.kategorien, i: +kZeile.dataset.k };
+  }
+
+  $('karte').onclick = (e) => {
+    const tat = e.target.dataset.tat;
+    if (!tat) return;
+    const { kat, liste, i } = ziel(e.target);
+    if (tat === 'neu') {
+      neuerArtikel(karte, kat, 'Neuer Artikel', 0);
+    } else if (tat === 'weg') {
+      const ding = liste[i];
+      const frage = ding.artikel ? `Kategorie „${ding.name}“ mit ${ding.artikel.length} Artikeln löschen?` : `„${ding.name}“ löschen?`;
+      if (!confirm(frage)) return;
+      liste.splice(i, 1);
+    } else {
+      verschiebe(liste, i, tat === 'hoch' ? -1 : 1);
+    }
+    speichern();
+    zeichne();
+    if (tat === 'neu') { const f = [...$('karte').children[karte.kategorien.indexOf(kat)].querySelectorAll('[data-a] .name')].pop(); f.focus(); f.select(); }
+  };
+
+  // Felder speichern beim Verlassen. Kein zeichne() hier: sonst geht ein gleichzeitiger Tipp auf einen Knopf verloren.
+  $('karte').onchange = (e) => {
+    const f = e.target, { liste, i, zeile } = ziel(f), ding = liste[i];
+    if (f.classList.contains('name')) {
+      if (f.value.trim()) ding.name = f.value.trim();
+      f.value = ding.name;
+    } else if (f.classList.contains('preis')) {
+      const cent = preisLesen(f.value);
+      if (cent === null) alert('Ungültiger Preis: ' + f.value);
+      else ding.preis = cent;
+      f.value = preisText(ding.preis);
+    } else if (f.classList.contains('aus')) {
+      ding.aus = f.checked;
+      zeile.classList.toggle('ausverkauft', ding.aus);
+    }
+    speichern();
+  };
+
+  $('neueKat').onclick = () => {
+    neueKategorie(karte, 'Neue Kategorie');
+    speichern();
+    zeichne();
+    const f = $('karte').lastElementChild.querySelector('.name');
+    f.focus(); f.select();
+  };
+
+  $('sichern').onclick = () => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(karte, null, 1)], { type: 'application/json' }));
+    a.download = 'karte.json';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000); // zu früh freigegeben bricht der Download auf manchen Tablets ab
+  };
+
+  $('laden').onclick = () => $('datei').click();
+  $('datei').onchange = async () => {
+    const datei = $('datei').files[0];
+    $('datei').value = ''; // dieselbe Datei soll sich nochmal wählen lassen
+    if (!datei) return;
+    try {
+      const neu = karteLesen(await datei.text());
+      if (!confirm('Die jetzige Karte wird durch die Datei ersetzt. Weiter?')) return;
+      karte = neu;
+      speichern();
+      zeichne();
+    } catch (e) { alert(e.message); }
+  };
+
+  zeichne();
 </script>
 </body>
 </html>
