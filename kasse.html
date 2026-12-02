@@ -2,14 +2,34 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<script src="aktuell.js?v=20261202154446"></script>
+<script src="aktuell.js?v=20261202155424"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kasse</title>
-<link rel="stylesheet" href="stil.css?v=20261202154446">
+<link rel="stylesheet" href="stil.css?v=20261202155424">
 </head>
 <body>
 <h1>Kasse</h1>
-<p>Hier kommen die Bestellungen hin.</p>
-<script src="geraet.js?v=20261202154446"></script>
+<p id="status" class="aus">Verbinde mit dem Internet …</p>
+<p>Kassen-Code: <b id="code"></b></p>
+<p class="klein">Test-Link (Theke): <a id="link"></a></p>
+<p><button id="teilen">Link teilen</button></p>
+<script src="peerjs.min.js?v=20261202155424"></script>
+<script src="verbindung.js?v=20261202155424"></script>
+<script src="geraet.js?v=20261202155424"></script>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const kasse = koppelKasse({
+    beiStatus(anzahl) {
+      $('status').textContent = anzahl === 1 ? '1 Handy verbunden' : anzahl + ' Handys verbunden';
+      $('status').className = 'an';
+    },
+    beiNachricht() {}, // Bestellungen kommen in S4/S5
+  });
+  const link = new URL('bestellen.html?kasse=' + kasse.code + '&tisch=theke', location.href).href;
+  $('code').textContent = kasse.code;
+  $('link').textContent = $('link').href = link;
+  // shortcut: Teilen-Menü statt QR-Code, nur zum Testen bis S6.
+  $('teilen').onclick = () => navigator.share ? navigator.share({ url: link }).catch(() => {}) : navigator.clipboard.writeText(link).then(() => alert('Link kopiert'));
+</script>
 </body>
 </html>

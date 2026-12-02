@@ -2,19 +2,34 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<script src="aktuell.js?v=20261202154446"></script>
+<script src="aktuell.js?v=20261202155424"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Bestellen</title>
-<link rel="stylesheet" href="stil.css?v=20261202154446">
+<link rel="stylesheet" href="stil.css?v=20261202155424">
 </head>
 <body>
 <h1>Bestellen</h1>
 <p id="ort"></p>
+<p id="status" class="aus" hidden>Verbinde mit der Kasse …</p>
+<script src="peerjs.min.js?v=20261202155424"></script>
+<script src="verbindung.js?v=20261202155424"></script>
 <script>
-  // Tisch steht im QR-Code: ?kasse=…&tisch=5 oder &tisch=theke
-  const tisch = new URLSearchParams(location.search).get('tisch');
-  document.getElementById('ort').textContent =
-    tisch === 'theke' ? 'Theke – selbst abholen' : tisch ? 'Tisch ' + tisch : 'Bitte den QR-Code scannen.';
+  // Kasse und Tisch stehen im QR-Code: ?kasse=…&tisch=5 oder &tisch=theke
+  const adresse = new URLSearchParams(location.search);
+  const tisch = adresse.get('tisch');
+  const ort = document.getElementById('ort'), status = document.getElementById('status');
+  const handy = koppelHandy({
+    beiStatus(offen) {
+      status.textContent = offen ? 'Mit der Kasse verbunden' : 'Kasse nicht erreichbar, wird weiter versucht …';
+      status.className = offen ? 'an' : 'aus';
+    },
+  });
+  // Erst nach 10 s „nicht erreichbar“ zeigen, das erste Verbinden braucht ein paar Sekunden.
+  if (tisch && handy.verbinden(adresse.get('kasse') || '')) {
+    ort.textContent = tisch === 'theke' ? 'Theke – selbst abholen' : 'Tisch ' + tisch;
+    status.hidden = false;
+    setTimeout(() => status.className === 'aus' && (status.textContent = 'Kasse nicht erreichbar, wird weiter versucht …'), 10000);
+  } else ort.textContent = 'Bitte den QR-Code scannen.';
 </script>
 </body>
 </html>

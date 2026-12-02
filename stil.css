@@ -5,3 +5,7 @@ h1 { margin: 0 0 .5em; font-size: 1.8em; }
 a { color: #0b5cad; }
 .klein { font-size: .8em; color: #666; }
 [hidden] { display: none !important; }
+.an, .aus { padding: .5em .8em; border-radius: 8px; font-weight: bold; }
+.an { background: #d7f5dc; color: #135c22; }
+.aus { background: #fbdcdc; color: #8a1c1c; }
+button { font: inherit; padding: .5em 1em; border-radius: 8px; border: 1px solid #888; background: #fff; }
