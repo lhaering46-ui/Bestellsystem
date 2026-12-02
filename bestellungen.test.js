@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const { leereKarte, neueKategorie, neuerArtikel } = require('./karte');
-const { leererStand, bestellungAnnehmen, statusSetzen } = require('./bestellungen');
+const { leererStand, bestellungAnnehmen, statusSetzen, abrechnung } = require('./bestellungen');
 
 function beispiel() {
   const karte = leereKarte();
@@ -69,4 +69,29 @@ test('Status: neu → fertig → erledigt, Endstände bleiben, Unbekanntes ände
   assert.strictEqual(statusSetzen(stand, 'zzz', 'fertig'), null);
   assert.strictEqual(statusSetzen(stand, 'c', 'quatsch'), null);
   assert.deepStrictEqual(stand.liste.map((b) => b.status), ['erledigt', 'erledigt', 'abgelehnt']);
+});
+
+test('Abrechnung: nur Bezahltes zählt, je Artikel und Preis eine Zeile, neuester Name', () => {
+  const { karte, bier, cola, stand } = beispiel();
+  assert.deepStrictEqual(abrechnung(stand), { verkauft: [], umsatz: 0, offen: [], abgelehnt: [] });
+  const bestelle = (id, posten) => bestellungAnnehmen({ id, tisch: 'theke', posten }, karte, stand);
+  cola.name = 'Äppler'; // deutsche Sortierung: Ä vor P
+  bestelle('a', [{ id: bier.id, anzahl: 2 }, { id: cola.id, anzahl: 1 }]);
+  bier.name = 'Pils'; // nur der Name neu: gleiche Zeile
+  bestelle('b', [{ id: bier.id, anzahl: 1 }]);
+  bier.preis = 250; // neuer Preis: zweite Zeile
+  bestelle('c', [{ id: bier.id, anzahl: 1 }]);
+  for (const id of ['d', 'e', 'f']) bestelle(id, [{ id: cola.id, anzahl: 5 }]);
+  for (const id of ['a', 'b', 'c']) statusSetzen(stand, id, 'erledigt');
+  statusSetzen(stand, 'e', 'fertig');
+  statusSetzen(stand, 'f', 'abgelehnt');
+  const a = abrechnung(stand);
+  assert.deepStrictEqual(a.verkauft, [
+    { name: 'Äppler', preis: 250, anzahl: 1, betrag: 250 },
+    { name: 'Pils', preis: 250, anzahl: 1, betrag: 250 },
+    { name: 'Pils', preis: 300, anzahl: 3, betrag: 900 },
+  ]);
+  assert.strictEqual(a.umsatz, 1400);
+  assert.deepStrictEqual(a.offen.map((b) => b.id), ['d', 'e']);
+  assert.deepStrictEqual(a.abgelehnt.map((b) => b.id), ['f']);
 });

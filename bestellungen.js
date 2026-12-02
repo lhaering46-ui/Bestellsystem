@@ -40,4 +40,27 @@ function statusSetzen(stand, id, status) {
   return b;
 }
 
-if (typeof module !== 'undefined') module.exports = { leererStand, bestellungAnnehmen, statusSetzen }; // Node-Test; im Browser sind die Namen global
+// Umsatz zählt nur, was bezahlt ist ('erledigt'). Name und Preis stammen aus der Bestellung, nie aus der heutigen Karte.
+// Je Artikel und Preis eine Zeile (neuer Preis = zweite Zeile), beim Namen gewinnt der neueste.
+function abrechnung(stand) {
+  const zeilen = new Map();
+  for (const b of stand.liste.filter((x) => x.status === 'erledigt')) {
+    for (const p of b.posten) {
+      const schluessel = p.id + ' ' + p.preis;
+      const z = zeilen.get(schluessel) || { preis: p.preis, anzahl: 0, betrag: 0 };
+      z.name = p.name;
+      z.anzahl += p.anzahl;
+      z.betrag += p.preis * p.anzahl;
+      zeilen.set(schluessel, z);
+    }
+  }
+  const verkauft = [...zeilen.values()].sort((a, b) => a.name.localeCompare(b.name, 'de') || a.preis - b.preis);
+  return {
+    verkauft,
+    umsatz: verkauft.reduce((s, z) => s + z.betrag, 0),
+    offen: stand.liste.filter((b) => b.status === 'neu' || b.status === 'fertig'),
+    abgelehnt: stand.liste.filter((b) => b.status === 'abgelehnt'),
+  };
+}
+
+if (typeof module !== 'undefined') module.exports = { leererStand, bestellungAnnehmen, statusSetzen, abrechnung }; // Node-Test; im Browser sind die Namen global

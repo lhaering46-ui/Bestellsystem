@@ -2,10 +2,10 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<script src="aktuell.js?v=20261202201602"></script>
+<script src="aktuell.js?v=20261202230105"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kasse</title>
-<link rel="stylesheet" href="stil.css?v=20261202201602">
+<link rel="stylesheet" href="stil.css?v=20261202230105">
 </head>
 <body>
 <h1>Kasse</h1>
@@ -15,6 +15,12 @@
 <h2>Offene Bestellungen</h2>
 <div id="offen"></div>
 <p id="leer" class="klein">Keine offenen Bestellungen.</p>
+
+<details>
+<summary>Abrechnung</summary>
+<div id="abrechnung"></div>
+<p><button id="neuerAbend">Neuer Abend</button></p>
+</details>
 
 <details>
 <summary>Karte und Einstellungen</summary>
@@ -31,11 +37,11 @@
 <input type="file" id="datei" accept=".json,application/json" hidden></p>
 </details>
 
-<script src="peerjs.min.js?v=20261202201602"></script>
-<script src="karte.js?v=20261202201602"></script>
-<script src="bestellungen.js?v=20261202201602"></script>
-<script src="verbindung.js?v=20261202201602"></script>
-<script src="geraet.js?v=20261202201602"></script>
+<script src="peerjs.min.js?v=20261202230105"></script>
+<script src="karte.js?v=20261202230105"></script>
+<script src="bestellungen.js?v=20261202230105"></script>
+<script src="verbindung.js?v=20261202230105"></script>
+<script src="geraet.js?v=20261202230105"></script>
 <script>
   const $ = (id) => document.getElementById(id);
   const stand = JSON.parse(localStorage.getItem('bestellStand')) || leererStand();
@@ -97,6 +103,7 @@
           <button data-tat="abgelehnt">Ablehnen</button>
         </div>
       </div>`).join('');
+    zeichneAbrechnung(); // hier läuft jede Änderung an den Bestellungen durch
   }
 
   $('offen').onclick = (e) => {
@@ -110,6 +117,31 @@
       localStorage.setItem('bestellStand', JSON.stringify(stand));
       kasse.senden({ typ: 'status', liste: [{ id: b.id, status: b.status }] });
     }
+    zeichneBestellungen();
+  };
+
+  // ---- Abrechnung ----
+  // Nur den Inhalt neu zeichnen, nicht das <details>: so bleibt der Bereich offen.
+  function zeichneAbrechnung() {
+    const { verkauft, umsatz, offen, abgelehnt } = abrechnung(stand);
+    const reihe = (text, cent) => `<div class="rzeile"><span>${text}</span><span>${preisText(cent)} €</span></div>`;
+    const bestellListe = (liste) => liste.map((b) => reihe(`Nr. ${b.nummer} · ${b.tisch === 'theke' ? 'Theke' : 'Tisch ' + esc(b.tisch)}`, b.summe)).join('') || '<p class="klein">Keine.</p>';
+    $('abrechnung').innerHTML = `
+      <h2>Verkauft (bezahlt)</h2>
+      ${verkauft.map((z) => reihe(`${z.anzahl} × ${esc(z.name)} <span class="klein">je ${preisText(z.preis)} €</span>`, z.betrag)).join('') || '<p class="klein">Noch nichts bezahlt.</p>'}
+      <p class="summe"><b>Gesamtumsatz: ${preisText(umsatz)} €</b></p>
+      <h2>Noch offen</h2>
+      ${bestellListe(offen)}
+      <h2>Abgelehnt</h2>
+      ${bestellListe(abgelehnt)}`;
+  }
+
+  $('neuerAbend').onclick = () => {
+    const { umsatz, offen } = abrechnung(stand);
+    const warnung = offen.length ? `\nAchtung: noch ${offen.length} offene Bestellung${offen.length > 1 ? 'en' : ''}!` : '';
+    if (!confirm(`Neuen Abend beginnen?\n\nGesamtumsatz: ${preisText(umsatz)} €${warnung}\n\nAlle Bestellungen werden gelöscht. Die Liste kann danach nicht zurückgeholt werden.`)) return;
+    Object.assign(stand, leererStand()); // an Ort und Stelle: stand ist const, die Verbindung nutzt dasselbe Objekt
+    localStorage.setItem('bestellStand', JSON.stringify(stand));
     zeichneBestellungen();
   };
 

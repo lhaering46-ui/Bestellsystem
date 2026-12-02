@@ -38,6 +38,9 @@ input[type=checkbox] { width: 1.2em; height: 1.2em; vertical-align: middle; }
 .tun { display: flex; flex-wrap: wrap; gap: 10px; }
 .tun button { flex: 1; font-size: 1.1em; padding: .8em 1em; }
 .tun .gruen { background: #135c22; color: #fff; border: none; }
+/* Abrechnung (Kasse): Text links, Betrag rechts */
+.rzeile { display: flex; justify-content: space-between; gap: 16px; padding: 4px 0; border-bottom: 1px solid #ddd; }
+.rzeile > span:last-child { white-space: nowrap; }
 /* QR-Codes drucken (qr.html): am Bildschirm Vorschau, beim Drucken eine A4-Seite je Code */
 .qrblatt { background: #fff; border: 1px solid #ddd; border-radius: 10px; padding: 20px; margin-bottom: 16px; text-align: center; }
 .qrblatt h2 { margin: 0 0 .3em; font-size: 3.5em; }
