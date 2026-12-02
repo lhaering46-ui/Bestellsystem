@@ -1,0 +1,7 @@
+/* Gemeinsam für alle Seiten: schlicht, große Schrift, gut lesbar auf Handy und Tablet. */
+* { box-sizing: border-box; }
+body { margin: 0; padding: 20px; font-family: system-ui, sans-serif; font-size: 20px; line-height: 1.4; background: #fafafa; color: #222; }
+h1 { margin: 0 0 .5em; font-size: 1.8em; }
+a { color: #0b5cad; }
+.klein { font-size: .8em; color: #666; }
+[hidden] { display: none !important; }

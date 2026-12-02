@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<script src="aktuell.js?v=20261202154446"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bestellen</title>
+<link rel="stylesheet" href="stil.css?v=20261202154446">
+</head>
+<body>
+<h1>Bestellen</h1>
+<p id="ort"></p>
+<script>
+  // Tisch steht im QR-Code: ?kasse=…&tisch=5 oder &tisch=theke
+  const tisch = new URLSearchParams(location.search).get('tisch');
+  document.getElementById('ort').textContent =
+    tisch === 'theke' ? 'Theke – selbst abholen' : tisch ? 'Tisch ' + tisch : 'Bitte den QR-Code scannen.';
+</script>
+</body>
+</html>
