@@ -1,0 +1,32 @@
+// Bestellungen: Das Tablet prüft jede Bestellung vom Handy gegen die eigene Karte und rechnet die Preise selbst.
+// stand = { naechsteNummer, liste } steht am Tablet im localStorage unter 'bestellStand'.
+
+function leererStand() {
+  return { naechsteNummer: 1, liste: [] };
+}
+
+// daten kommt vom Handy und ist nicht vertrauenswürdig: { id, tisch, posten: [{ id, anzahl }] }.
+// Gibt { bestellung } oder { fehler } (deutscher Text fürs Handy) zurück. Ändert stand nur bei Erfolg.
+function bestellungAnnehmen(daten, karte, stand, jetzt = Date.now()) {
+  if (!daten || typeof daten.id !== 'string' || !daten.id || daten.id.length > 40) return { fehler: 'Ungültige Bestellung.' };
+  const alt = stand.liste.find((b) => b.id === daten.id);
+  if (alt) return { bestellung: alt }; // nach Verbindungsabbruch erneut gesendet: keine zweite Nummer
+  const tisch = String(daten.tisch ?? '');
+  if (tisch !== 'theke' && !/^\d{1,3}$/.test(tisch)) return { fehler: 'Ungültiger Tisch.' };
+  if (!Array.isArray(daten.posten) || !daten.posten.length || daten.posten.length > 50) return { fehler: 'Die Bestellung ist leer.' };
+  const artikel = new Map(karte.kategorien.flatMap((k) => k.artikel.map((a) => [a.id, a])));
+  const posten = [];
+  for (const p of daten.posten) {
+    const a = artikel.get(p?.id);
+    if (!a || posten.some((x) => x.id === a.id)) return { fehler: 'Ein Artikel ist nicht mehr auf der Karte.' };
+    if (!Number.isInteger(p.anzahl) || p.anzahl < 1 || p.anzahl > 99) return { fehler: 'Ungültige Anzahl bei „' + a.name + '“.' };
+    if (a.aus) return { fehler: '„' + a.name + '“ ist leider ausverkauft.' };
+    posten.push({ id: a.id, name: a.name, preis: a.preis, anzahl: p.anzahl });
+  }
+  const summe = posten.reduce((s, p) => s + p.preis * p.anzahl, 0);
+  const bestellung = { id: daten.id, nummer: stand.naechsteNummer++, tisch, zeit: jetzt, posten, summe, status: 'neu' };
+  stand.liste.push(bestellung);
+  return { bestellung };
+}
+
+if (typeof module !== 'undefined') module.exports = { leererStand, bestellungAnnehmen }; // Node-Test; im Browser sind die Namen global

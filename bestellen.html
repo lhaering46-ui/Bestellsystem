@@ -2,34 +2,142 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<script src="aktuell.js?v=20261202160205"></script>
+<script src="aktuell.js?v=20261202161635"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Bestellen</title>
-<link rel="stylesheet" href="stil.css?v=20261202160205">
+<link rel="stylesheet" href="stil.css?v=20261202161635">
 </head>
 <body>
-<h1>Bestellen</h1>
-<p id="ort"></p>
+<h1 id="ort">Bestellen</h1>
 <p id="status" class="aus" hidden>Verbinde mit der Kasse …</p>
-<script src="peerjs.min.js?v=20261202160205"></script>
-<script src="verbindung.js?v=20261202160205"></script>
+
+<div id="auswahl" hidden>
+  <p id="hinweis" class="aus" hidden></p>
+  <div id="karte"><p>Karte wird geladen …</p></div>
+  <p class="summe">Summe: <b id="summe">0,00</b> €</p>
+  <p><button id="bestellen" class="gross" disabled>Bestellen</button></p>
+</div>
+
+<div id="senden" hidden><p class="an">Bestellung wird gesendet … bitte warten.</p></div>
+
+<div id="fertig" hidden>
+  <div id="meine"></div>
+  <p><button id="nochmal">Noch etwas bestellen</button></p>
+</div>
+
+<script src="peerjs.min.js?v=20261202161635"></script>
+<script src="karte.js?v=20261202161635"></script>
+<script src="verbindung.js?v=20261202161635"></script>
 <script>
   // Kasse und Tisch stehen im QR-Code: ?kasse=…&tisch=5 oder &tisch=theke
   const adresse = new URLSearchParams(location.search);
   const tisch = adresse.get('tisch');
-  const ort = document.getElementById('ort'), status = document.getElementById('status');
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => '&#' + c.charCodeAt(0) + ';');
+
+  let karte = null;           // kommt von der Kasse
+  const korb = new Map();     // Artikel-id -> Anzahl
+  // Eigene Namen im Speicher: Würstchenwürfeln liegt auf derselben Adresse.
+  let offen = JSON.parse(localStorage.getItem('bestellOffen'));  // gesendet, aber noch keine Antwort
+  // Bestellungen von einem früheren Fest nicht mehr zeigen.
+  let meine = (JSON.parse(localStorage.getItem('meineBestellungen')) || []).filter((b) => Date.now() - b.bekommen < 12 * 3600e3);
+  let ansicht = meine.length ? 'fertig' : 'auswahl';
+
   const handy = koppelHandy({
-    beiStatus(offen) {
-      status.textContent = offen ? 'Mit der Kasse verbunden' : 'Kasse nicht erreichbar, wird weiter versucht …';
-      status.className = offen ? 'an' : 'aus';
+    beiStatus(verbunden) {
+      $('status').textContent = verbunden ? 'Mit der Kasse verbunden' : 'Kasse nicht erreichbar, wird weiter versucht …';
+      $('status').className = verbunden ? 'an' : 'aus';
+      if (!verbunden) return;
+      handy.senden({ typ: 'karte?' });
+      if (offen) handy.senden(offen); // Antwort ging evtl. verloren: die Kasse vergibt keine zweite Nummer
+    },
+    beiNachricht(d) {
+      if (d.typ === 'karte') karte = d.karte;
+      else if (offen && d.id === offen.id && d.typ === 'abgelehnt') {
+        korb.clear();
+        offen.posten.forEach((p) => korb.set(p.id, p.anzahl)); // Auswahl zurück, damit der Gast nur ändern muss
+        $('hinweis').textContent = 'Nicht bestellt: ' + d.grund;
+        $('hinweis').hidden = false;
+        merkeOffen(null);
+        ansicht = 'auswahl';
+      } else if (offen && d.typ === 'angenommen' && d.bestellung.id === offen.id) {
+        meine.unshift({ ...d.bestellung, bekommen: Date.now() });
+        localStorage.setItem('meineBestellungen', JSON.stringify(meine));
+        merkeOffen(null);
+        korb.clear();
+        ansicht = 'fertig';
+      } else return;
+      zeige();
     },
   });
+
+  function merkeOffen(b) {
+    offen = b;
+    b ? localStorage.setItem('bestellOffen', JSON.stringify(b)) : localStorage.removeItem('bestellOffen');
+  }
+
+  function zeigeKarte() {
+    if (!karte) return;
+    const artikel = new Map(karte.kategorien.flatMap((k) => k.artikel.map((a) => [a.id, a])));
+    for (const id of korb.keys()) if (!artikel.get(id) || artikel.get(id).aus) korb.delete(id); // inzwischen ausverkauft
+    $('karte').innerHTML = karte.kategorien.filter((k) => k.artikel.length).map((k) => `
+      <h2>${esc(k.name)}</h2>
+      ${k.artikel.map((a) => `
+        <div class="artikel${a.aus ? ' ausverkauft' : ''}">
+          <span class="name">${esc(a.name)}<br><span class="klein">${a.aus ? 'ausverkauft' : preisText(a.preis) + ' €'}</span></span>
+          ${a.aus ? '' : `<button data-id="${a.id}" data-plus="-1" aria-label="weniger"${korb.get(a.id) ? '' : ' disabled'}>−</button>
+          <b class="anzahl">${korb.get(a.id) || 0}</b>
+          <button data-id="${a.id}" data-plus="1" aria-label="mehr">+</button>`}
+        </div>`).join('')}`).join('') || '<p>Die Karte ist noch leer.</p>';
+    let summe = 0; // nur zur Anzeige, verbindlich ist die Summe der Kasse
+    korb.forEach((n, id) => (summe += artikel.get(id).preis * n));
+    $('summe').textContent = preisText(summe);
+    $('bestellen').disabled = !korb.size;
+  }
+
+  function zeigeMeine() {
+    $('meine').innerHTML = meine.map((b, i) => `
+      <div class="bestellung">
+        ${i ? '' : '<p>Deine Bestellung ist angekommen.</p>'}
+        <p class="nummer">Nr. ${b.nummer}</p>
+        ${b.posten.map((p) => `<div>${p.anzahl} × ${esc(p.name)} <span class="klein">je ${preisText(p.preis)} €</span></div>`).join('')}
+        <p class="summe"><b>${preisText(b.summe)} €</b> – bitte bar zahlen</p>
+        <p>${b.tisch === 'theke' ? 'Bitte an der Theke abholen.' : 'Wird an Tisch ' + esc(b.tisch) + ' gebracht.'}</p>
+      </div>`).join('');
+  }
+
+  function zeige() {
+    const jetzt = offen ? 'senden' : ansicht;
+    for (const a of ['auswahl', 'senden', 'fertig']) $(a).hidden = a !== jetzt;
+    if (jetzt === 'auswahl') zeigeKarte();
+    if (jetzt === 'fertig') zeigeMeine();
+  }
+
+  $('karte').onclick = (e) => {
+    const id = +e.target.dataset.id;
+    if (!id) return;
+    const n = Math.min(99, Math.max(0, (korb.get(id) || 0) + +e.target.dataset.plus));
+    n ? korb.set(id, n) : korb.delete(id);
+    $('hinweis').hidden = true;
+    zeigeKarte();
+  };
+
+  $('bestellen').onclick = () => {
+    if (!korb.size) return;
+    merkeOffen({ typ: 'bestellung', id: crypto.randomUUID(), tisch, posten: [...korb].map(([id, anzahl]) => ({ id, anzahl })) });
+    handy.senden(offen); // nicht verbunden: geht beim nächsten Verbinden raus
+    zeige();
+  };
+
+  $('nochmal').onclick = () => { ansicht = 'auswahl'; zeige(); };
+
   // Erst nach 10 s „nicht erreichbar“ zeigen, das erste Verbinden braucht ein paar Sekunden.
   if (tisch && handy.verbinden(adresse.get('kasse') || '')) {
-    ort.textContent = tisch === 'theke' ? 'Theke – selbst abholen' : 'Tisch ' + tisch;
-    status.hidden = false;
-    setTimeout(() => status.className === 'aus' && (status.textContent = 'Kasse nicht erreichbar, wird weiter versucht …'), 10000);
-  } else ort.textContent = 'Bitte den QR-Code scannen.';
+    $('ort').textContent = tisch === 'theke' ? 'Theke – selbst abholen' : 'Tisch ' + tisch;
+    $('status').hidden = false;
+    setTimeout(() => $('status').className === 'aus' && ($('status').textContent = 'Kasse nicht erreichbar, wird weiter versucht …'), 10000);
+    zeige();
+  } else $('ort').textContent = 'Bitte den QR-Code scannen.';
 </script>
 </body>
 </html>

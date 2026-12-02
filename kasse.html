@@ -2,10 +2,10 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<script src="aktuell.js?v=20261202160205"></script>
+<script src="aktuell.js?v=20261202161635"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kasse</title>
-<link rel="stylesheet" href="stil.css?v=20261202160205">
+<link rel="stylesheet" href="stil.css?v=20261202161635">
 </head>
 <body>
 <h1>Kasse</h1>
@@ -21,18 +21,28 @@
 <p><button id="sichern">Karte sichern (Datei)</button> <button id="laden">Karte laden (Datei)</button>
 <input type="file" id="datei" accept=".json,application/json" hidden></p>
 
-<script src="peerjs.min.js?v=20261202160205"></script>
-<script src="karte.js?v=20261202160205"></script>
-<script src="verbindung.js?v=20261202160205"></script>
-<script src="geraet.js?v=20261202160205"></script>
+<script src="peerjs.min.js?v=20261202161635"></script>
+<script src="karte.js?v=20261202161635"></script>
+<script src="bestellungen.js?v=20261202161635"></script>
+<script src="verbindung.js?v=20261202161635"></script>
+<script src="geraet.js?v=20261202161635"></script>
 <script>
   const $ = (id) => document.getElementById(id);
+  // Angezeigt werden die Bestellungen erst ab S5.
+  const stand = JSON.parse(localStorage.getItem('bestellStand')) || leererStand();
   const kasse = koppelKasse({
     beiStatus(anzahl) {
       $('status').textContent = anzahl === 1 ? '1 Handy verbunden' : anzahl + ' Handys verbunden';
       $('status').className = 'an';
     },
-    beiNachricht() {}, // Bestellungen kommen in S4/S5
+    beiNachricht(d, antworte) {
+      if (d.typ === 'karte?') antworte({ typ: 'karte', karte });
+      else if (d.typ === 'bestellung') {
+        const { bestellung, fehler } = bestellungAnnehmen(d, karte, stand);
+        if (bestellung) localStorage.setItem('bestellStand', JSON.stringify(stand));
+        antworte(fehler ? { typ: 'abgelehnt', id: d.id, grund: fehler } : { typ: 'angenommen', bestellung });
+      }
+    },
   });
   const link = new URL('bestellen.html?kasse=' + kasse.code + '&tisch=theke', location.href).href;
   $('code').textContent = kasse.code;
@@ -44,7 +54,7 @@
   let karte = leereKarte();
   try { if (localStorage.getItem('karte')) karte = karteLesen(localStorage.getItem('karte')); }
   catch (e) { alert(e.message + '\nBitte die Karte aus der Sicherung laden.'); }
-  const speichern = () => localStorage.setItem('karte', JSON.stringify(karte));
+  const speichern = () => { localStorage.setItem('karte', JSON.stringify(karte)); kasse.senden({ typ: 'karte', karte }); }; // Handys sehen Änderungen sofort
   const esc = (s) => s.replace(/[&<>"]/g, (c) => '&#' + c.charCodeAt(0) + ';');
   const knoepfe = '<button data-tat="hoch" aria-label="nach oben">↑</button><button data-tat="runter" aria-label="nach unten">↓</button><button data-tat="weg" aria-label="löschen">✕</button>';
 

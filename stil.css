@@ -20,3 +20,14 @@ input[type=checkbox] { width: 1.2em; height: 1.2em; vertical-align: middle; }
 .preis { width: 5em; text-align: right; }
 .zeile [data-tat] { min-width: 2.4em; padding: .4em .6em; }
 .ausverkauft .name, .ausverkauft .preis { color: #999; text-decoration: line-through; }
+/* Bestellen (Handy) */
+.artikel { display: flex; align-items: center; gap: 10px; background: #fff; border: 1px solid #ddd; border-radius: 10px; padding: 8px 10px; margin-bottom: 8px; }
+.artikel .name { flex: 1; }
+.artikel button { min-width: 2.4em; font-size: 1.2em; padding: .2em .5em; }
+.anzahl { min-width: 1.5em; text-align: center; }
+.artikel.ausverkauft .name { color: #999; }
+.summe { font-size: 1.2em; }
+.gross { width: 100%; font-size: 1.2em; font-weight: bold; background: #135c22; color: #fff; border: none; }
+.gross:disabled { background: #bbb; }
+.bestellung { background: #fff; border: 1px solid #ddd; border-radius: 10px; padding: 10px 14px; margin-bottom: 12px; }
+.nummer { font-size: 3em; font-weight: bold; margin: 0; }
