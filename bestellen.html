@@ -2,20 +2,40 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<script src="aktuell.js?v=20261202232727"></script>
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="aktuell.js?v=20261203151034"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Bestellen</title>
-<link rel="stylesheet" href="stil.css?v=20261202232727">
+<link rel="stylesheet" href="stil.css?v=20261203151034">
 </head>
-<body>
-<h1 id="ort">Bestellen</h1>
-<p id="status" class="aus" hidden>Verbinde mit der Kasse …</p>
+<body class="handy">
+<div class="kopfzeile">
+  <h1 id="ort">Bestellen</h1>
+  <span id="status" hidden>● verbinde …</span>
+</div>
+<p id="keinKontakt" class="klein" hidden>Kasse nicht erreichbar, wird weiter versucht …</p>
 
 <div id="auswahl" hidden>
   <p id="hinweis" class="aus" hidden></p>
   <div id="karte"><p>Karte wird geladen …</p></div>
-  <p class="summe">Summe: <b id="summe">0,00</b> €</p>
-  <p><button id="bestellen" class="gross" disabled>Bestellen</button></p>
+  <div class="leiste"><button id="bestellen" class="gross" disabled><span id="leisteText">Noch nichts ausgewählt</span><span class="los">Bestellen ›</span></button></div>
+  <dialog id="korb" aria-labelledby="korbTitel">
+    <div class="blatt">
+      <h2 id="korbTitel">Deine Bestellung</h2>
+      <p id="korbHinweis" class="aus" hidden></p>
+      <div id="korbZeilen"></div>
+      <p class="summe"><span>Summe <span class="klein">bar beim Bringen</span></span><b id="korbSumme"></b></p>
+      <button id="korbBestellen" class="gross">Jetzt bestellen</button>
+      <button id="weiter" class="weiter">Weiter auswählen</button>
+    </div>
+  </dialog>
+  <dialog id="sorten" aria-labelledby="sortenTitel">
+    <div class="blatt">
+      <h2 id="sortenTitel"></h2>
+      <p id="sortenPreis" class="klein"></p>
+      <div id="sortenZeilen"></div>
+      <button id="sortenFertig" class="gross">Fertig</button>
+    </div>
+  </dialog>
 </div>
 
 <div id="senden" hidden><p class="an">Bestellung wird gesendet … bitte warten.</p></div>
@@ -25,9 +45,9 @@
   <p><button id="nochmal">Noch etwas bestellen</button></p>
 </div>
 
-<script src="peerjs.min.js?v=20261202232727"></script>
-<script src="karte.js?v=20261202232727"></script>
-<script src="verbindung.js?v=20261202232727"></script>
+<script src="peerjs.min.js?v=20261203151034"></script>
+<script src="karte.js?v=20261203151034"></script>
+<script src="verbindung.js?v=20261203151034"></script>
 <script>
   // Kasse und Tisch stehen im QR-Code: ?kasse=…&tisch=5 (nur Tische, 1 bis 3 Ziffern)
   const adresse = new URLSearchParams(location.search);
@@ -36,6 +56,8 @@
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => '&#' + c.charCodeAt(0) + ';');
 
   let karte = null;           // kommt von der Kasse
+  let reiter = null;          // Kategorie-id des gewählten Reiters
+  let sortenId = null;        // Artikel-id im offenen Sorten-Fenster
   const korb = new Map();     // Schlüssel -> Anzahl; Schlüssel '12' (ohne Sorte) oder '12,Radler' (ein Komma kommt in Sorten nie vor)
   const schluessel = (id, sorte) => sorte ? id + ',' + sorte : String(id);
   const teile = (k) => { const i = k.indexOf(','); return i < 0 ? [+k, undefined] : [+k.slice(0, i), k.slice(i + 1)]; };
@@ -48,8 +70,7 @@
 
   const handy = koppelHandy({
     beiStatus(verbunden) {
-      $('status').textContent = verbunden ? 'Mit der Kasse verbunden' : 'Kasse nicht erreichbar, wird weiter versucht …';
-      $('status').className = verbunden ? 'an' : 'aus';
+      zeigeStatus(verbunden ? 'an' : 'aus');
       if (!verbunden) return;
       handy.senden({ typ: 'karte?' });
       if (offen) handy.senden(offen); // Antwort ging evtl. verloren: die Kasse vergibt keine zweite Nummer
@@ -68,6 +89,13 @@
         $('hinweis').hidden = false;
         merkeOffen(null);
         ansicht = 'auswahl';
+        zeige();
+        if (karte && korb.size) { // Korb mit dem Grund oben; ist er leer (alles ausverkauft), steht der Grund auf der Auswahlseite
+          $('korbHinweis').textContent = $('hinweis').textContent;
+          $('korbHinweis').hidden = false;
+          oeffneKorb();
+        }
+        return;
       } else if (offen && d.typ === 'angenommen' && d.bestellung.id === offen.id) {
         meine.unshift({ ...d.bestellung, bekommen: Date.now() });
         localStorage.setItem('meineBestellungen', JSON.stringify(meine));
@@ -79,40 +107,97 @@
     },
   });
 
+  // Zustand: 'an' (grün), 'aus' (rot) oder '' (neutral, vor dem ersten Verbinden)
+  function zeigeStatus(zustand) {
+    $('status').textContent = '● ' + (zustand === 'an' ? 'verbunden' : zustand ? 'nicht erreichbar' : 'verbinde …');
+    $('status').className = zustand;
+    $('keinKontakt').hidden = zustand !== 'aus';
+  }
+
   function merkeOffen(b) {
     offen = b;
     b ? localStorage.setItem('bestellOffen', JSON.stringify(b)) : localStorage.removeItem('bestellOffen');
   }
 
+  const artikelVon = () => new Map(karte.kategorien.flatMap((k) => k.artikel.map((a) => [a.id, a])));
+  // − / Feld / + für einen Korb-Schlüssel (Karte und Korb)
+  const menge = (k) => `<button data-k="${esc(k)}" data-plus="-1" aria-label="weniger"${korb.get(k) ? '' : ' disabled'}>−</button>
+          <input class="anzahl" type="text" inputmode="numeric" pattern="[0-9]*" data-k="${esc(k)}" value="${korb.get(k) || 0}" aria-label="Anzahl">
+          <button data-k="${esc(k)}" data-plus="1" aria-label="mehr">+</button>`;
+
   function zeigeKarte() {
     if (!karte) return;
-    const artikel = new Map(karte.kategorien.flatMap((k) => k.artikel.map((a) => [a.id, a])));
+    const artikel = artikelVon();
     for (const k of korb.keys()) { // weg, was inzwischen ausverkauft ist, fehlt oder dessen Sorte sich geändert hat
       const [id, sorte] = teile(k), a = artikel.get(id);
       if (!a || a.aus || (sorte === undefined ? sortenVon(a).length : !sortenVon(a).includes(sorte))) korb.delete(k);
     }
-    const menge = (k) => `<button data-k="${esc(k)}" data-plus="-1" aria-label="weniger"${korb.get(k) ? '' : ' disabled'}>−</button>
-          <input class="anzahl" type="text" inputmode="numeric" pattern="[0-9]*" data-k="${esc(k)}" value="${korb.get(k) || 0}" aria-label="Anzahl">
-          <button data-k="${esc(k)}" data-plus="1" aria-label="mehr">+</button>`;
-    $('karte').innerHTML = karte.kategorien.filter((k) => k.artikel.length).map((k) => `
-      <h2>${esc(k.name)}</h2>
-      ${k.artikel.map((a) => `
-        <div class="artikel${a.aus ? ' ausverkauft' : ''}">
-          <span class="name">${esc(a.name)}<br><span class="klein">${a.aus ? 'ausverkauft' : preisText(a.preis) + ' €'}</span></span>
-          ${a.aus || sortenVon(a).length ? '' : menge(schluessel(a.id))}
-        </div>
-        ${a.aus ? '' : sortenVon(a).map((s) => `<div class="artikel sorte"><span class="name">${esc(s)}</span>${menge(schluessel(a.id, s))}</div>`).join('')}`).join('')}`).join('') || '<p>Die Karte ist noch leer.</p>';
+    const kats = karte.kategorien.filter((k) => k.artikel.length);
+    if (!kats.some((k) => k.id === reiter)) reiter = kats[0]?.id; // gewählter Reiter weg: der erste
+    $('karte').innerHTML = !kats.length ? '<p>Die Karte ist noch leer.</p>' : `
+      ${kats.length > 1 ? '<div class="reiter">' + kats.map((k) => `<button data-kat="${k.id}" aria-pressed="${k.id === reiter}">${esc(k.name)} <span class="zahl" hidden></span></button>`).join('') + '</div>' : ''}
+      <div class="kacheln">${kats.find((k) => k.id === reiter).artikel.map((a) => `
+        <button class="kachel" data-a="${a.id}"${sortenVon(a).length ? ' data-s' : ''}${a.aus ? ' disabled' : ''}>
+          <b>${esc(a.name)}</b>
+          <span class="klein">${a.aus ? 'ausverkauft' : preisText(a.preis) + ' €'}</span>
+          ${a.aus || !sortenVon(a).length ? '' : `<span class="sorten">${sortenVon(a).length} ${sortenVon(a).length > 1 ? 'Sorten' : 'Sorte'} ›</span>`}
+          <span class="zahl" hidden></span>
+        </button>`).join('')}</div>
+      <p class="klein mitte">Weniger oder Zahl eintippen: unten im Korb</p>`;
+    if ($('sorten').open) { // neue Karte bei offenem Sorten-Fenster: Sorten aktualisieren, sonst zu
+      const a = artikel.get(sortenId);
+      !a || a.aus || !sortenVon(a).length ? $('sorten').close() : zeigeSorten();
+    }
+    if ($('korb').open) zeigeKorb();
+    else { $('korbZeilen').innerHTML = ''; zeigeSumme(); } // geschlossen: keine veralteten Zeilen (ein Artikel kann inzwischen fehlen)
+  }
+
+  // Das Blatt aus dem Korb neu aufbauen. Ein Zahlenfeld mit Fokus behält ihn (neue Karte während des Tippens).
+  function zeigeKorb() {
+    const artikel = artikelVon(), f = document.activeElement;
+    const fk = f.classList.contains('anzahl') && $('korbZeilen').contains(f) ? f.dataset.k : null;
+    $('korbZeilen').innerHTML = [...korb.keys()].map((k) => {
+      const [id, sorte] = teile(k), a = artikel.get(id);
+      return `<div class="artikel"><span class="name">${esc(sorte === undefined ? a.name : a.name + ': ' + sorte)}<br><span class="klein betrag" data-k="${esc(k)}"></span></span>${menge(k)}</div>`;
+    }).join('');
+    if (fk) [...$('korbZeilen').querySelectorAll('.anzahl')].find((i) => i.dataset.k === fk)?.focus();
     zeigeSumme();
   }
 
-  // Zeichnet nichts neu (der Fokus im Zahlenfeld bleibt): nur Summe, Bestellen und die −-Knöpfe.
+  // Sorten-Fenster: eine Zeile je Sorte. Ein Zahlenfeld mit Fokus behält ihn (neue Karte während des Tippens).
+  function zeigeSorten() {
+    const a = artikelVon().get(sortenId), f = document.activeElement;
+    const fk = f.classList.contains('anzahl') && $('sortenZeilen').contains(f) ? f.dataset.k : null;
+    $('sortenTitel').textContent = a.name;
+    $('sortenPreis').textContent = preisText(a.preis) + ' € · welche Sorte?';
+    $('sortenZeilen').innerHTML = sortenVon(a).map((s) => `<div class="artikel"><span class="name">${esc(s)}</span>${menge(schluessel(a.id, s))}</div>`).join('');
+    if (fk) [...$('sortenZeilen').querySelectorAll('.anzahl')].find((i) => i.dataset.k === fk)?.focus();
+  }
+
+  function oeffneKorb() {
+    $('sorten').close(); // nie beide Fenster offen
+    zeigeKorb();
+    if (korb.size) $('korb').showModal();
+  }
+
+  // Zeichnet nichts neu (der Fokus im Zahlenfeld bleibt): nur Leiste unten, Zahlen an Kacheln und Reitern, Korb-Beträge und die −-Knöpfe.
+  // Zeilen mit Menge 0 bleiben im Blatt stehen, bis es neu aufgebaut wird (sonst rutschen Knöpfe unter dem Finger weg).
   function zeigeSumme() {
-    const artikel = new Map(karte.kategorien.flatMap((k) => k.artikel.map((a) => [a.id, a])));
+    const artikel = artikelVon();
     let summe = 0; // nur zur Anzeige, verbindlich ist die Summe der Kasse
     korb.forEach((n, k) => (summe += artikel.get(teile(k)[0]).preis * n));
-    $('summe').textContent = preisText(summe);
+    const anzahl = [...korb.values()].reduce((a, b) => a + b, 0);
+    $('leisteText').textContent = anzahl ? anzahl + ' Artikel · ' + preisText(summe) + ' €' : 'Noch nichts ausgewählt';
     $('bestellen').disabled = !korb.size;
+    const je = new Map(); // Artikel-id -> gewählte Anzahl (alle Sorten zusammen)
+    korb.forEach((n, k) => je.set(teile(k)[0], (je.get(teile(k)[0]) || 0) + n));
+    const zahl = (b, n) => { b.classList.toggle('gewaehlt', n > 0); const z = b.querySelector('.zahl'); z.textContent = n; z.hidden = !n; };
+    document.querySelectorAll('.kachel').forEach((b) => zahl(b, je.get(+b.dataset.a) || 0));
+    document.querySelectorAll('[data-kat]').forEach((b) => zahl(b, karte.kategorien.find((k) => k.id === +b.dataset.kat).artikel.reduce((s, a) => s + (je.get(a.id) || 0), 0)));
+    $('korbSumme').textContent = preisText(summe) + ' €';
+    document.querySelectorAll('.betrag').forEach((b) => (b.textContent = preisText(artikel.get(teile(b.dataset.k)[0]).preis * (korb.get(b.dataset.k) || 0)) + ' €'));
     document.querySelectorAll('[data-plus="-1"]').forEach((b) => (b.disabled = !korb.get(b.dataset.k)));
+    if (!korb.size) $('korb').close(); // leerer Korb: Blatt zu
   }
 
   // Zahl aus dem Feld in den Korb übernehmen, Feld bereinigen.
@@ -121,6 +206,12 @@
     const n = mengeLesen(feld.value, korb.get(k) || 0);
     n ? korb.set(k, n) : korb.delete(k);
     feld.value = n;
+  }
+
+  // Zahl im Feld mit Fokus übernehmen, falls es noch nicht verlassen wurde (Escape, neue Karte).
+  function fokusUebernehmen() {
+    const f = document.activeElement;
+    if (f && f.classList.contains('anzahl')) mengeUebernehmen(f);
   }
 
   const STATUS = (b) => ({
@@ -143,15 +234,32 @@
   function zeige() {
     const jetzt = offen ? 'senden' : ansicht;
     for (const a of ['auswahl', 'senden', 'fertig']) $(a).hidden = a !== jetzt;
-    if (jetzt === 'auswahl') {
-      const f = document.activeElement; // noch nicht bestätigte Eingabe nicht verwerfen
-      if (f && f.classList.contains('anzahl')) mengeUebernehmen(f);
+    if (jetzt !== 'auswahl') { $('korb').close(); $('sorten').close(); }
+    else {
+      fokusUebernehmen(); // noch nicht bestätigte Eingabe nicht verwerfen
       zeigeKarte();
     }
     if (jetzt === 'fertig') zeigeMeine();
   }
 
-  $('karte').onclick = (e) => {
+  // Das iPhone lässt den Fokus beim Tipp auf einen Knopf im Zahlenfeld: die getippte Zahl vor jedem Knopf übernehmen (capture).
+  $('auswahl').addEventListener('click', (e) => {
+    const f = document.activeElement;
+    if (f !== e.target && f.classList.contains('anzahl')) { mengeUebernehmen(f); zeigeSumme(); }
+  }, true);
+  // Die Handler hängen an #auswahl und gelten damit für Karte, Korb und Sorten-Fenster.
+  $('auswahl').onclick = (e) => {
+    if (e.target === $('korb')) $('korb').close(); // Tipp auf den dunklen Hintergrund
+    if (e.target === $('sorten')) $('sorten').close();
+    const reiterKnopf = e.target.closest('[data-kat]'), kachel = e.target.closest('.kachel'); // Kinder der Knöpfe: closest statt target
+    if (reiterKnopf) { reiter = +reiterKnopf.dataset.kat; return zeigeKarte(); }
+    if (kachel) { // zeichnet nichts neu, sonst gingen schnelle Tipps verloren
+      const id = +kachel.dataset.a;
+      if (kachel.hasAttribute('data-s')) { sortenId = id; zeigeSorten(); return $('sorten').showModal(); }
+      korb.set(schluessel(id), Math.min(99, (korb.get(schluessel(id)) || 0) + 1));
+      $('hinweis').hidden = true;
+      return zeigeSumme();
+    }
     const k = e.target.dataset.k;
     if (!k || !e.target.dataset.plus) return; // nur die Knöpfe, nicht das Zahlenfeld
     const n = Math.min(99, Math.max(0, (korb.get(k) || 0) + +e.target.dataset.plus));
@@ -161,17 +269,29 @@
     zeigeSumme();
   };
   // Eingetippte Menge: beim Verlassen übernehmen, ohne die Karte neu zu zeichnen (sonst ginge ein Tipp auf „Bestellen“ verloren).
-  $('karte').onchange = (e) => {
+  $('auswahl').onchange = (e) => {
     if (!e.target.classList.contains('anzahl')) return;
     mengeUebernehmen(e.target);
     $('hinweis').hidden = true;
     zeigeSumme();
   };
-  $('karte').addEventListener('focusin', (e) => e.target.classList.contains('anzahl') && e.target.select());
-  $('karte').onkeydown = (e) => e.key === 'Enter' && e.target.classList.contains('anzahl') && e.target.blur();
+  $('auswahl').addEventListener('focusin', (e) => e.target.classList.contains('anzahl') && e.target.select());
+  $('auswahl').onkeydown = (e) => { if (e.key === 'Enter' && e.target.classList.contains('anzahl')) e.target.blur(); }; // kein false zurückgeben: das verhindert Tippen und Escape
 
-  $('bestellen').onclick = () => {
-    if (!korb.size) return;
+  $('bestellen').onclick = oeffneKorb;
+  $('weiter').onclick = () => $('korb').close();
+  // Nach dem Schließen (auch Escape): Karte neu zeichnen, damit die Mengen dort stimmen.
+  $('korb').onclose = () => {
+    if ($('korb').open) return; // kam verspätet (Handy gesperrt), eine Ablehnung hat das Blatt schon wieder geöffnet
+    $('korbHinweis').hidden = true;
+    zeige();
+  };
+  $('sortenFertig').onclick = () => $('sorten').close();
+  $('korb').oncancel = $('sorten').oncancel = fokusUebernehmen; // Escape: eine getippte, noch nicht verlassene Zahl zählt
+  $('sorten').onclose = zeige;
+
+  $('korbBestellen').onclick = () => {
+    if (!korb.size) return $('korb').close();
     merkeOffen({ typ: 'bestellung', id: crypto.randomUUID(), tisch, posten: [...korb].map(([k, anzahl]) => { const [id, sorte] = teile(k); return sorte === undefined ? { id, anzahl } : { id, sorte, anzahl }; }) });
     handy.senden(offen); // nicht verbunden: geht beim nächsten Verbinden raus
     zeige();
@@ -182,8 +302,9 @@
   // Erst nach 10 s „nicht erreichbar“ zeigen, das erste Verbinden braucht ein paar Sekunden.
   if (/^\d{1,3}$/.test(tisch || '') && handy.verbinden(adresse.get('kasse') || '')) {
     $('ort').textContent = 'Tisch ' + tisch;
+    $('korbTitel').textContent = 'Deine Bestellung · Tisch ' + tisch;
     $('status').hidden = false;
-    setTimeout(() => $('status').className === 'aus' && ($('status').textContent = 'Kasse nicht erreichbar, wird weiter versucht …'), 10000);
+    setTimeout(() => $('status').className || zeigeStatus('aus'), 10000);
     zeige();
   } else $('ort').textContent = 'Bitte den QR-Code auf deinem Tisch scannen.';
 </script>
