@@ -2,10 +2,10 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<script src="aktuell.js?v=20261203151034"></script>
+<script src="aktuell.js?v=20261203160321"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kasse</title>
-<link rel="stylesheet" href="stil.css?v=20261203151034">
+<link rel="stylesheet" href="stil.css?v=20261203160321">
 </head>
 <body>
 <div class="kopf">
@@ -21,8 +21,6 @@
 <details>
 <summary>Karte und Einstellungen</summary>
 <p>Kassen-Code: <b id="code"></b></p>
-<p class="klein">Test-Link (Tisch 1): <a id="link"></a></p>
-<p><button id="teilen">Link teilen</button></p>
 <p><a id="qrlink">QR-Codes drucken</a></p>
 <p><button id="neuerAbend">Neuer Abend</button><br><span class="klein">Löscht alle Bestellungen. Karte und Kassen-Code bleiben.</span></p>
 
@@ -34,11 +32,11 @@
 <input type="file" id="datei" accept=".json,application/json" hidden></p>
 </details>
 
-<script src="peerjs.min.js?v=20261203151034"></script>
-<script src="karte.js?v=20261203151034"></script>
-<script src="bestellungen.js?v=20261203151034"></script>
-<script src="verbindung.js?v=20261203151034"></script>
-<script src="geraet.js?v=20261203151034"></script>
+<script src="peerjs.min.js?v=20261203160321"></script>
+<script src="karte.js?v=20261203160321"></script>
+<script src="bestellungen.js?v=20261203160321"></script>
+<script src="verbindung.js?v=20261203160321"></script>
+<script src="geraet.js?v=20261203160321"></script>
 <script>
   const $ = (id) => document.getElementById(id);
   const stand = JSON.parse(localStorage.getItem('bestellStand')) || leererStand();
@@ -60,12 +58,8 @@
       }
     },
   });
-  const link = new URL('bestellen.html?kasse=' + kasse.code + '&tisch=1', location.href).href;
   $('code').textContent = kasse.code;
   $('qrlink').href = 'qr.html?kasse=' + kasse.code;
-  $('link').textContent = $('link').href = link;
-  // shortcut: Teilen-Menü statt QR-Code, nur zum Testen bis S6.
-  $('teilen').onclick = () => navigator.share ? navigator.share({ url: link }).catch(() => {}) : navigator.clipboard.writeText(link).then(() => alert('Link kopiert'));
 
   // ---- Bestellungen abarbeiten ----
   let ton = null; // AudioContext, der Browser erlaubt Ton erst nach einem Tipp

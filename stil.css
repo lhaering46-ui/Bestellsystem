@@ -51,7 +51,7 @@ body.handy .leiste { position: fixed; left: 0; right: 0; bottom: 0; padding: 8px
 body.handy .leiste .gross { display: flex; align-items: center; justify-content: space-between; min-height: 52px; font-size: 1em; }
 body.handy .leiste .gross:disabled { background: #ddd; color: #555; justify-content: flex-start; }
 body.handy .leiste .gross:disabled .los { display: none; }
-/* Blatt von unten (<dialog>): Hintergrund und Zeilen mit − / Feld / + gelten für jedes Fenster, #korb liegt unten */
+/* Blatt von unten (<dialog>) */
 body.handy dialog { padding: 0; border: none; background: #fff; color: #222; }
 body.handy dialog::backdrop { background: rgba(0, 0, 0, .5); }
 body.handy dialog .artikel { margin: 0; padding: 6px 0; border: none; border-bottom: 1px solid #eee; border-radius: 0; }
@@ -60,25 +60,23 @@ body.handy #korb[open] { animation: hoch .2s ease-out; }
 @keyframes hoch { from { transform: translateY(100%); } }
 body.handy .blatt { display: flex; flex-direction: column; max-height: 85vh; max-height: 85dvh; padding: 14px max(14px, env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); }
 body.handy .blatt h2 { margin: 0 0 .4em; }
-body.handy #korbZeilen, body.handy #sortenZeilen { overflow-y: auto; min-height: 0; } /* viele Posten oder Sorten: Zeilen scrollen, Knöpfe bleiben stehen */
+body.handy #korbZeilen { overflow-y: auto; min-height: 0; } /* viele Posten: Zeilen scrollen, Knöpfe bleiben stehen */
 body.handy .blatt .summe { display: flex; justify-content: space-between; margin: .6em 0; }
 body.handy .blatt .weiter { width: 100%; border: none; background: none; color: #0b5cad; text-decoration: underline; }
-/* Sorten-Fenster in der Mitte */
-body.handy #sorten { width: min(92vw, 380px); margin: auto; border-radius: 16px; }
-body.handy #sortenPreis { margin-top: 0; }
-body.handy #sorten .gross { margin-top: .8em; touch-action: manipulation; }
 /* Reiter und Kacheln (Handy) */
 body.handy .reiter { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
 body.handy .reiter button { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; border: none; background: #eceef2; touch-action: manipulation; }
 body.handy .reiter button[aria-pressed=true] { background: #135c22; color: #fff; font-weight: bold; }
 body.handy .reiter .zahl { padding: 0 .45em; border-radius: 1em; background: #fff; color: #222; font-size: .8em; font-weight: bold; }
 body.handy .kacheln { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-body.handy .kachel { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 84px; padding: 10px 42px 10px 12px; text-align: left; overflow-wrap: anywhere; border: 1px solid #ddd; background: #fff; touch-action: manipulation; } /* rechts Platz für den grünen Kreis */
+body.handy .kachel { display: flex; flex-direction: column; gap: 2px; padding: 6px 10px 7px; overflow-wrap: anywhere; border: 1px solid #ddd; border-radius: 8px; background: #fff; cursor: pointer; user-select: none; -webkit-user-select: none; touch-action: manipulation; } /* cursor: iOS meldet Tipps auf ein div nur so */
 body.handy .kachel.gewaehlt { border-color: #135c22; box-shadow: 0 0 0 1px #135c22; background: #f2f9f3; }
-body.handy .kachel:disabled { background: #f0f0f0; color: #999; }
-body.handy .kachel .sorten { margin-top: auto; font-size: .8em; color: #0b5cad; }
-body.handy .kachel .zahl { position: absolute; top: 8px; right: 8px; min-width: 26px; height: 26px; border-radius: 13px; background: #135c22; color: #fff; font-size: .9em; font-weight: bold; line-height: 26px; text-align: center; }
-body.handy .mitte { text-align: center; }
+body.handy .kachel[data-aus] { background: #f0f0f0; color: #999; cursor: default; }
+body.handy .kachel .unten { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; margin-top: auto; } /* Preis neben den Knöpfen, sonst darüber */
+body.handy .kachel .mengen { display: flex; align-items: center; margin-left: auto; }
+body.handy .kachel .zahl { min-width: 26px; font-weight: bold; text-align: center; }
+/* Knöpfe: 44 px Tippfläche, 30 px sichtbar (transparenter Rand), die Zeile braucht nur 30 px */
+body.handy .kachel button { width: 44px; height: 44px; margin: -7px; padding: 0; border: 7px solid transparent; border-radius: 50%; background: #eceef2 padding-box; font-size: 1.25em; line-height: 1; touch-action: manipulation; }
 /* Bestellungen abarbeiten (Kasse) */
 .bkopf { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; }
 .bkopf .klein { margin-left: auto; }
