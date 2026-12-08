@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<script src="aktuell.js?v=20261208120018"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anzeige</title>
+<link rel="stylesheet" href="stil.css?v=20261208120018">
+</head>
+<body>
+<div class="kopf">
+  <h1>Anzeige <span id="verein" class="klein"></span></h1>
+  <p id="status" class="aus">Verbinde mit dem Internet …</p>
+</div>
+
+<p id="meldung" class="aus" hidden></p>
+
+<div id="inhalt" hidden>
+  <details class="katwahl" id="katwahl">
+    <summary id="katTitel">Zeigt: Alle</summary>
+    <div id="katListe"></div>
+  </details>
+  <h2 class="offenkopf">Offene Bestellungen</h2>
+  <div id="offen"></div>
+  <p id="leer" class="klein">Keine offenen Bestellungen.</p>
+</div>
+
+<script src="peerjs.min.js?v=20261208120018"></script>
+<script src="karte.js?v=20261208120018"></script>
+<script src="verbindung.js?v=20261208120018"></script>
+<script src="geraet.js?v=20261208120018"></script>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => '&#' + c.charCodeAt(0) + ';');
+  const zahl = (x) => (Number.isInteger(x) ? x : 0);
+  // Eigene Namen im Speicher (anzeigeKasse, anzeigeSchluessel, anzeigeKategorien): Würstchenwürfeln liegt auf derselben Adresse.
+
+  // Der Geräte-QR-Code der Kasse öffnet diese Seite mit ?kasse=…&schluessel=…. Beides wandert in den Speicher
+  // und verschwindet aus der Adresse (Verlauf, Lesezeichen). Andere Parameter (z. B. ?v= von aktuell.js) bleiben.
+  {
+    const u = new URL(location.href), k = u.searchParams.get('kasse'), s = u.searchParams.get('schluessel');
+    if (k !== null || s !== null) {
+      if (/^[A-Z0-9]{8}$/.test(k) && /^[A-Z0-9]{10,40}$/.test(s)) {
+        localStorage.setItem('anzeigeKasse', k);
+        localStorage.setItem('anzeigeSchluessel', s);
+      }
+      u.searchParams.delete('kasse'); u.searchParams.delete('schluessel');
+      history.replaceState(null, '', u);
+    }
+  }
+
+  let stand = null; // zuletzt von der Kasse: { offen, kategorien }
+  let sel = null;   // null = alle Kategorien (dann zählen auch neue), sonst Liste von Kategorie-ids
+  try { const g = JSON.parse(localStorage.getItem('anzeigeKategorien')); if (Array.isArray(g) && g.every(Number.isInteger)) sel = g; } catch {}
+
+  function meldung(text) { $('meldung').textContent = text; $('meldung').hidden = !text; }
+
+  // Name nur als Text, Farbe nur als #rrggbb (kommt vom Netz)
+  function vereinZeigen(v) {
+    if (!v || typeof v !== 'object') return;
+    $('verein').textContent = typeof v.name === 'string' && v.name ? '· ' + v.name.slice(0, 60) : '';
+    document.documentElement.style.setProperty('--farbe', /^#[0-9a-f]{6}$/i.test(v.farbe) ? v.farbe : '');
+  }
+
+  // Auswahl ohne Kategorien, die es nicht mehr gibt
+  const aktiv = () => (sel === null || !stand ? sel : sel.filter((id) => stand.kategorien.some((k) => k.id === id)));
+
+  let katStand = '';
+  function zeichneKat() {
+    const a = aktiv(), alle = a === null;
+    $('katTitel').textContent = 'Zeigt: ' + (alle ? 'Alle' : a.length ? stand.kategorien.filter((k) => a.includes(k.id)).map((k) => k.name).join(', ') : 'nichts');
+    const neu = JSON.stringify([stand.kategorien, a]);
+    if (neu === katStand) return; // nicht mitten im Tippen neu aufbauen
+    katStand = neu;
+    $('katListe').innerHTML = '<label><input type="checkbox" data-kat="alle"' + (alle ? ' checked' : '') + '> Alle</label>'
+      + stand.kategorien.map((k) => `<label><input type="checkbox" data-kat="${k.id}"${!alle && a.includes(k.id) ? ' checked' : ''}> ${esc(k.name)}</label>`).join('');
+  }
+  $('katListe').onchange = (e) => {
+    const w = e.target.dataset.kat;
+    if (w === 'alle') sel = null;
+    else {
+      const id = +w, jetzt = new Set(aktiv() ?? []);
+      jetzt.has(id) ? jetzt.delete(id) : jetzt.add(id);
+      sel = jetzt.size && jetzt.size < stand.kategorien.length ? [...jetzt] : null; // keine oder alle gewählt = Alle
+    }
+    if (sel === null) localStorage.removeItem('anzeigeKategorien'); else localStorage.setItem('anzeigeKategorien', JSON.stringify(sel));
+    katStand = '';
+    zeige();
+  };
+
+  // Was dieses Gerät von einer Bestellung zeigt: bei "Alle" alles, sonst nur Posten der eigenen Kategorien, die noch nicht fertig sind
+  function sichtbar(b) {
+    const a = aktiv();
+    return a === null ? b.posten : b.posten.filter((p) => a.includes(p.kat) && !(b.fertig || []).includes(p.kat));
+  }
+
+  function zeige() {
+    if (!stand) return;
+    zeichneKat();
+    const alle = aktiv() === null;
+    const liste = stand.offen.map((b) => [b, sichtbar(b)]).filter(([, p]) => p.length);
+    $('leer').hidden = liste.length > 0;
+    $('offen').innerHTML = liste.map(([b, posten]) => {
+      const fertigNamen = stand.kategorien.filter((k) => (b.fertig || []).includes(k.id)).map((k) => k.name);
+      return `
+      <div class="bestellung" data-id="${esc(b.id)}">
+        <div class="bkopf"><span class="nummer">Nr. ${zahl(b.nummer)}</span>
+          <b>Tisch ${esc(b.tisch)}</b>
+          <span class="klein">${new Date(b.zeit).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}</span></div>
+        ${posten.map((p) => `<div>${zahl(p.anzahl)} × ${esc(p.name)}</div>`).join('')}
+        ${alle && fertigNamen.length ? `<div class="fertig">${esc(fertigNamen.join(', '))} fertig ✓</div>` : ''}
+        ${alle ? `<p class="summe"><b>${preisText(zahl(b.summe))} €</b></p>` : ''}
+        <div class="tun">
+          ${alle ? '<button data-tat="erledigt" class="gruen">Erledigt</button><button data-tat="abgelehnt">Ablehnen</button>' : '<button data-tat="fertig" class="gruen">Fertig</button>'}
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  // Die Kasse schickt nach jeder Änderung den ganzen Stand. Alles Fremde wird geprüft, bevor es angezeigt wird.
+  function neuerStand(d) {
+    if (!Array.isArray(d.offen) || !Array.isArray(d.karte?.kategorien)) return;
+    const kategorien = d.karte.kategorien.filter((k) => k && Number.isInteger(k.id) && typeof k.name === 'string').map(({ id, name }) => ({ id, name }));
+    const offen = d.offen.filter((b) => b && typeof b.id === 'string' && Array.isArray(b.posten)
+      && b.posten.every((p) => p && typeof p.name === 'string'));
+    stand = { offen, kategorien };
+    vereinZeigen(d.verein);
+    meldung('');
+    $('inhalt').hidden = false;
+    zeige();
+  }
+
+  function abgemeldet(text) {
+    localStorage.removeItem('anzeigeSchluessel'); // Kassen-Code und Kategorien-Auswahl bleiben für den nächsten Scan
+    geraet?.verbinden(''); // nicht mehr versuchen
+    stand = null;
+    $('offen').innerHTML = ''; // nichts Altes im Seitentext zurücklassen
+    $('inhalt').hidden = true;
+    $('status').textContent = 'Nicht angemeldet';
+    $('status').className = 'aus';
+    meldung(text);
+  }
+
+  $('offen').onclick = (e) => {
+    const tat = e.target.dataset.tat;
+    if (!tat) return;
+    const id = e.target.closest('[data-id]').dataset.id;
+    const b = stand.offen.find((x) => x.id === id);
+    if (!b) return;
+    if (tat === 'abgelehnt' && !confirm('Bestellung Nr. ' + zahl(b.nummer) + ' ablehnen?')) return;
+    geraet.senden({ typ: 'tat', id, tat, ...(tat === 'fertig' && { kats: [...new Set(sichtbar(b).map((p) => p.kat))] }) });
+  };
+
+  const schluessel = localStorage.getItem('anzeigeSchluessel'), kassenCode = localStorage.getItem('anzeigeKasse');
+  let geraet = null;
+  if (!schluessel || !kassenCode) {
+    $('status').hidden = true;
+    meldung('Bitte den Geräte-QR-Code an der Kasse scannen (Karte und Einstellungen → Weitere Geräte → Gerät hinzufügen).');
+  } else {
+    geraet = koppelHandy({
+      beiStatus(verbunden) {
+        $('status').textContent = verbunden ? '● verbunden' : '● nicht erreichbar, wird weiter versucht …';
+        $('status').className = verbunden ? 'an' : 'aus';
+        if (verbunden) geraet.senden({ typ: 'anmelden', schluessel });
+      },
+      beiNachricht(d) {
+        if (d.typ === 'stand') neuerStand(d);
+        else if (d.typ === 'abgemeldet') abgemeldet('Abgemeldet, bitte den Geräte-QR-Code neu scannen.');
+      },
+    });
+    geraet.verbinden(kassenCode);
+  }
+</script>
+</body>
+</html>

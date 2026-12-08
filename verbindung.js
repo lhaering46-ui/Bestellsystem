@@ -12,7 +12,7 @@ function neuerCode() {
 }
 
 // Kasse: gibt den Code zurück, meldet die Zahl der verbundenen Handys und Nachrichten.
-// beiNachricht(d, antworte): antworte(x) schickt nur an das Handy, das d geschickt hat.
+// beiNachricht(d, antworte, verbindung): antworte(x) schickt nur an das Handy, das d geschickt hat; verbindung erkennt angemeldete Geräte wieder.
 function koppelKasse({ beiStatus, beiNachricht }) {
   // Eigener Name: Würstchenwürfeln liegt auf derselben Adresse und nutzt 'koppelCode'.
   let code = localStorage.getItem('kassenCode');
@@ -36,7 +36,7 @@ function koppelKasse({ beiStatus, beiNachricht }) {
       neu.on('data', (d) => {
         handys.set(neu, Date.now());
         if (d.typ === 'ping') neu.send({ typ: 'pong' });
-        else beiNachricht(d, (x) => neu.open && neu.send(x));
+        else beiNachricht(d, (x) => neu.open && neu.send(x), neu);
       });
       neu.on('close', () => weg(neu));
     });

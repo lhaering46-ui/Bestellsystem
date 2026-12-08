@@ -102,6 +102,8 @@ body.handy .kachel button[data-plus="1"] { background: var(--farbe) padding-box;
 .tun { display: flex; flex-wrap: wrap; gap: 10px; }
 .tun button { flex: 1; font-size: 1.1em; font-weight: 800; padding: .8em 1em; }
 .tun button[data-tat=abgelehnt] { background: #fff; color: #9b1c1c; border: 2px solid #9b1c1c; }
+.fertig { color: #0d4a1f; font-weight: 800; }
+.katwahl label { display: block; padding: .35em 0; }
 /* Kasse im Querformat: farbiger Balken oben, Kopf in einer Zeile, Bestellkarten als kompaktes Raster (nur #offen, das Handy bleibt gleich) */
 .kopf { display: flex; align-items: center; gap: 12px; margin: -20px -20px 16px; padding: 12px 20px; background: var(--farbe); color: #fff; border-bottom: 4px solid var(--farbe-dunkel); }
 .kopf h1 { margin: 0; min-width: 0; overflow-wrap: anywhere; font-size: 1.4em; font-weight: 800; }
@@ -145,9 +147,9 @@ body.handy .kachel button[data-plus="1"] { background: var(--farbe) padding-box;
   .qrblatt p:last-child { margin-bottom: auto; }
 }
 /* Einrichten-Assistent (Kasse) */
-#assistent { width: min(900px, 96vw); max-height: 94vh; max-height: 94dvh; padding: 16px 20px 0; overflow-y: auto; border: none; border-top: 6px solid var(--farbe); border-radius: 12px; background: #fff; color: #111827; }
-#assistent::backdrop { background: rgba(0, 0, 0, .5); }
-#assistent button, #assistent input[type=number], #assistent #vereinFeld { min-height: 44px; }
+#assistent, #geraetDlg { width: min(900px, 96vw); max-height: 94vh; max-height: 94dvh; padding: 16px 20px 0; overflow-y: auto; border: none; border-top: 6px solid var(--farbe); border-radius: 12px; background: #fff; color: #111827; }
+#assistent::backdrop, #geraetDlg::backdrop { background: rgba(0, 0, 0, .5); }
+#assistent button, #assistent input[type=number], #assistent #vereinFeld, #geraetDlg button { min-height: 44px; }
 #assistent #vereinFeld { width: 100%; }
 #assistent #tische { width: 5em; }
 #assistent h2 { margin-top: .2em; color: var(--farbe-dunkel); font-weight: 800; }
@@ -162,7 +164,7 @@ body.handy .kachel button[data-plus="1"] { background: var(--farbe) padding-box;
 #assistent .farben button[aria-pressed=true] { box-shadow: 0 0 0 4px #111827; }
 .anav { position: sticky; bottom: 0; display: flex; gap: 10px; justify-content: flex-end; padding: 12px 0 16px; background: #fff; border-top: 2px solid var(--rand); margin-top: 12px; }
 .anav button { min-width: 8em; }
-#probeQr svg { display: block; width: min(50vh, 100%); height: auto; margin: 0 auto; }
+#probeQr svg, #geraetQr svg { display: block; width: min(50vh, 100%); height: auto; margin: 0 auto; }
 .text { max-width: 44em; margin: 0 auto; }
 .text li { margin-bottom: .3em; }
 .text ul.liste { list-style: none; padding-left: 0; }

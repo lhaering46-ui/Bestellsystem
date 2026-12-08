@@ -2,16 +2,15 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<script src="aktuell.js?v=20261208113747"></script>
+<script src="aktuell.js?v=20261208120018"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kasse</title>
-<link rel="stylesheet" href="stil.css?v=20261208113747">
+<link rel="stylesheet" href="stil.css?v=20261208120018">
 </head>
 <body>
 <div class="kopf">
   <h1>Kasse <span id="verein" class="klein"></span></h1>
   <p id="status" class="aus">Verbinde mit dem Internet …</p>
-  <button id="ton" class="aus">🔕 Ton aus – tippen zum Einschalten</button>
 </div>
 
 <h2 class="offenkopf">Offene Bestellungen</h2>
@@ -25,6 +24,10 @@
 <p><a id="qrlink">QR-Codes drucken</a></p>
 <p><button id="neuerAbend">Neuer Abend</button><br><span class="klein">Löscht alle Bestellungen. Karte und Kassen-Code bleiben.</span></p>
 
+<h2>Weitere Geräte</h2>
+<p class="klein">Zweites Tablet oder Bildschirm in der Küche. Es zeigt die offenen Bestellungen und darf Erledigt, Ablehnen oder „Fertig“ tippen. Karte und Einstellungen bleiben nur hier.</p>
+<p><button id="geraetNeu">Gerät hinzufügen</button> <button id="geraeteAb">Alle Geräte abmelden</button></p>
+
 <h2>Karte</h2>
 <div id="kartenAlt"><div id="kartenOrt">
 <div id="karte"></div>
@@ -34,6 +37,13 @@
 <p><button id="sichern">Karte sichern (Datei)</button> <button id="laden">Karte laden (Datei)</button>
 </p>
 </details>
+
+<dialog id="geraetDlg">
+  <div class="akopf"><b>Gerät hinzufügen</b><button id="geraetZu" aria-label="Schließen">✕</button></div>
+  <p>Am neuen Gerät die Kamera auf diesen Code halten und den Link öffnen.</p>
+  <div id="geraetQr"></div>
+  <p class="klein">Der Code ist geheim: Wer ihn scannt, sieht alle Bestellungen. Nicht ausdrucken oder weitergeben. Ist er in falsche Hände geraten, hilft „Alle Geräte abmelden“.</p>
+</dialog>
 
 <dialog id="assistent">
   <div class="akopf"><span id="schritt" class="klein"></span><button id="aZu" aria-label="Schließen">✕</button></div>
@@ -79,7 +89,7 @@
     <ul>
       <li>Tablet am Strom und im WLAN.</li>
       <li>Kasse offen lassen, nur ein Kasse-Tab.</li>
-      <li>Einmal den Ton-Knopf antippen, sonst piept es nicht.</li>
+      <li>Ein zweites Tablet oder einen Küchenbildschirm gibt es unter „Karte und Einstellungen“ → „Weitere Geräte“.</li>
       <li>Vor dem Fest „Neuer Abend“ antippen, dann beginnen die Nummern bei 1.</li>
     </ul>
     <p>Mehr steht in der <a href="anleitung.html" target="_blank" rel="noopener">Anleitung</a>.</p>
@@ -88,30 +98,41 @@
   <div class="anav"><button id="aZurueck">Zurück</button> <button id="aWeiter" class="gruen">Weiter</button></div>
 </dialog>
 
-<script src="peerjs.min.js?v=20261208113747"></script>
-<script src="qrcode.js?v=20261208113747"></script>
-<script src="karte.js?v=20261208113747"></script>
-<script src="bestellungen.js?v=20261208113747"></script>
-<script src="verbindung.js?v=20261208113747"></script>
-<script src="geraet.js?v=20261208113747"></script>
+<script src="peerjs.min.js?v=20261208120018"></script>
+<script src="qrcode.js?v=20261208120018"></script>
+<script src="karte.js?v=20261208120018"></script>
+<script src="bestellungen.js?v=20261208120018"></script>
+<script src="verbindung.js?v=20261208120018"></script>
+<script src="geraet.js?v=20261208120018"></script>
 <script>
   const $ = (id) => document.getElementById(id);
   const stand = JSON.parse(localStorage.getItem('bestellStand')) || leererStand();
+  // Angemeldete Geräte (Verbindungen). Gast-Handys sind nie darin: Bestellinhalte und Taten gibt es nur für Geräte.
+  const geraete = new Set();
+  let verbunden = 0; // alle Verbindungen, Handys und Geräte
+  const geraeteLebend = () => { for (const v of geraete) if (!v.open) geraete.delete(v); return geraete.size; };
+  function statusZeigen() {
+    const g = geraeteLebend(), h = Math.max(0, verbunden - g);
+    $('status').textContent = h + (h === 1 ? ' Handy' : ' Handys') + (g ? ', ' + g + (g === 1 ? ' Gerät' : ' Geräte') : '') + ' verbunden';
+    $('status').className = 'an';
+  }
   const kasse = koppelKasse({
-    beiStatus(anzahl) {
-      $('status').textContent = anzahl === 1 ? '1 Handy verbunden' : anzahl + ' Handys verbunden';
-      $('status').className = 'an';
-    },
-    beiNachricht(d, antworte) {
+    beiStatus(anzahl) { verbunden = anzahl; statusZeigen(); },
+    beiNachricht(d, antworte, verbindung) {
       if (d.typ === 'karte?') antworte(karteNachricht());
       else if (d.typ === 'status?' && Array.isArray(d.ids)) { // Handy fragt nach dem Verbinden, was aus seinen Bestellungen wurde
         antworte({ typ: 'status', liste: stand.liste.filter((b) => d.ids.includes(b.id)).map(({ id, status }) => ({ id, status })) });
-      } else if (d.typ === 'bestellung') {
+      } else if (d.typ === 'anmelden') { // der Kassen-Code ist öffentlich, nur der geheime Geräte-Schlüssel gilt
+        const k = schluessel();
+        if (k && d.schluessel === k) { geraete.add(verbindung); statusZeigen(); geraeteSenden(); }
+        else { geraete.delete(verbindung); antworte({ typ: 'abgemeldet' }); }
+      } else if (d.typ === 'tat' && geraete.has(verbindung)) tun(d.id, d.tat, d.kats);
+      else if (d.typ === 'bestellung') {
         const vorher = stand.liste.length;
         const { bestellung, fehler } = bestellungAnnehmen(d, karte, stand);
         if (bestellung) localStorage.setItem('bestellStand', JSON.stringify(stand));
         antworte(fehler ? { typ: 'abgelehnt', id: d.id, grund: fehler } : { typ: 'angenommen', bestellung });
-        if (stand.liste.length > vorher) { piep(); zeichneBestellungen(); probeAngekommen(bestellung); } // nicht bei erneut gesendeter Bestellung
+        if (stand.liste.length > vorher) { zeichneBestellungen(); probeAngekommen(bestellung); } // nicht bei erneut gesendeter Bestellung
       }
     },
   });
@@ -125,24 +146,29 @@
   const karteNachricht = () => ({ typ: 'karte', karte, verein: vereinsDaten() }); // Name und Farbe reisen mit der Karte zu den Handys
 
   // ---- Bestellungen abarbeiten ----
-  let ton = null; // AudioContext, der Browser erlaubt Ton erst nach einem Tipp
-  function piep() {
-    if (!ton) return;
-    ton.resume();
-    const o = ton.createOscillator(), g = ton.createGain(), t = ton.currentTime;
-    o.frequency.value = 880;
-    o.connect(g); g.connect(ton.destination);
-    g.gain.setValueAtTime(.3, t); g.gain.exponentialRampToValueAtTime(.001, t + .6);
-    o.start(t); o.stop(t + .6);
+  // ---- Weitere Geräte: Schlüssel, Versand, Taten ----
+  const schluessel = () => localStorage.getItem('geraeteSchluessel');
+  const neuerSchluessel = () => Array.from(crypto.getRandomValues(new Uint8Array(20)), (z) => ZEICHEN[z % ZEICHEN.length]).join('');
+  // Nur an angemeldete Geräte, nie kasse.senden (das erreicht auch die Gast-Handys).
+  function geraeteSenden() {
+    if (!geraeteLebend()) return;
+    const d = { typ: 'stand', offen: stand.liste.filter((b) => b.status === 'neu'), karte, verein: vereinsDaten() };
+    geraete.forEach((v) => v.send(d));
   }
-  $('ton').onclick = () => {
-    if (ton) { ton.close(); ton = null; } else { ton = new AudioContext(); piep(); }
-    $('ton').textContent = ton ? '🔔 Ton an – tippen zum Ausschalten' : '🔕 Ton aus – tippen zum Einschalten';
-    $('ton').className = ton ? 'an' : 'aus';
-  };
+  // Erledigt, Ablehnen oder (nur von Geräten) Fertig: für die Knöpfe hier und für Geräte gleich.
+  function tun(id, tat, kats) {
+    const b = tat === 'fertig' ? teilFertig(stand, id, kats) : statusSetzen(stand, id, tat);
+    if (!b) return;
+    localStorage.setItem('bestellStand', JSON.stringify(stand));
+    if (tat !== 'fertig') kasse.senden({ typ: 'status', liste: [{ id: b.id, status: b.status }] });
+    zeichneBestellungen();
+  }
 
+  // ---- Bestellungen abarbeiten ----
+  // Jede Änderung der Bestellungen (und der Karte) kommt hier vorbei, darum geht hier auch der Stand an die Geräte.
   function zeichneBestellungen() {
     const offen = stand.liste.filter((b) => b.status === 'neu');
+    const fertig = (b) => { const n = karte.kategorien.filter((k) => b.fertig?.includes(k.id)).map((k) => k.name); return n.length ? `<div class="fertig">${esc(n.join(', '))} fertig ✓</div>` : ''; };
     $('leer').hidden = offen.length > 0;
     $('offen').innerHTML = offen.map((b) => `
       <div class="bestellung" data-id="${esc(b.id)}">
@@ -150,12 +176,14 @@
           <b>Tisch ${esc(b.tisch)}</b>
           <span class="klein">${new Date(b.zeit).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}</span></div>
         ${b.posten.map((p) => `<div>${p.anzahl} × ${esc(p.name)}</div>`).join('')}
+        ${fertig(b)}
         <p class="summe"><b>${preisText(b.summe)} €</b></p>
         <div class="tun">
           <button data-tat="erledigt" class="gruen">Erledigt</button>
           <button data-tat="abgelehnt">Ablehnen</button>
         </div>
       </div>`).join('');
+    geraeteSenden();
   }
 
   $('offen').onclick = (e) => {
@@ -164,12 +192,25 @@
     const id = e.target.closest('[data-id]').dataset.id;
     const nr = stand.liste.find((b) => b.id === id)?.nummer;
     if (tat === 'abgelehnt' && !confirm('Bestellung Nr. ' + nr + ' ablehnen?')) return;
-    const b = statusSetzen(stand, id, tat);
-    if (b) {
-      localStorage.setItem('bestellStand', JSON.stringify(stand));
-      kasse.senden({ typ: 'status', liste: [{ id: b.id, status: b.status }] });
-    }
-    zeichneBestellungen();
+    tun(id, tat);
+  };
+
+  $('geraetNeu').onclick = () => {
+    let k = schluessel();
+    if (!k) localStorage.setItem('geraeteSchluessel', (k = neuerSchluessel())); // erst bei Bedarf
+    const q = qrcode(0, 'M');
+    q.addData(new URL('anzeige.html?kasse=' + kasse.code + '&schluessel=' + k, location.href).href);
+    q.make();
+    $('geraetQr').innerHTML = q.createSvgTag({ cellSize: 1, margin: 4, scalable: true });
+    $('geraetDlg').showModal();
+  };
+  $('geraetZu').onclick = () => $('geraetDlg').close();
+  $('geraeteAb').onclick = () => {
+    if (!confirm('Alle Geräte abmelden? Sie müssen den Geräte-QR-Code neu scannen.')) return;
+    localStorage.setItem('geraeteSchluessel', neuerSchluessel());
+    geraete.forEach((v) => v.open && v.send({ typ: 'abgemeldet' }));
+    geraete.clear();
+    statusZeigen();
   };
 
   // ---- Neuer Abend ----
@@ -186,7 +227,7 @@
   let karte = leereKarte();
   try { if (localStorage.getItem('karte')) karte = karteLesen(localStorage.getItem('karte')); }
   catch (e) { alert(e.message + '\nBitte die Karte aus der Sicherung laden.'); }
-  const speichern = () => { localStorage.setItem('karte', JSON.stringify(karte)); kasse.senden(karteNachricht()); }; // Handys sehen Änderungen sofort
+  const speichern = () => { localStorage.setItem('karte', JSON.stringify(karte)); kasse.senden(karteNachricht()); zeichneBestellungen(); }; // Handys sehen Änderungen sofort, Geräte und „fertig“-Namen auch
   const esc = (s) => s.replace(/[&<>"]/g, (c) => '&#' + c.charCodeAt(0) + ';');
   const knoepfe = '<button data-tat="hoch" aria-label="nach oben">↑</button><button data-tat="runter" aria-label="nach unten">↓</button><button data-tat="weg" aria-label="löschen">✕</button>';
 
@@ -294,6 +335,7 @@
     if (name) localStorage.setItem('vereinsName', name); else localStorage.removeItem('vereinsName');
     $('verein').textContent = name ? '· ' + name : '';
     kasse.senden(karteNachricht());
+    geraeteSenden();
   }
   function farbeZeigen() {
     const f = vereinsFarbe();
@@ -306,6 +348,7 @@
     localStorage.setItem('vereinsFarbe', hex);
     farbeZeigen();
     kasse.senden(karteNachricht());
+    geraeteSenden();
   };
   const tischZahl = (v) => { const n = parseInt(v); return n >= 1 && n <= 99 ? n : 10; };
 
