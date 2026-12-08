@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<script src="aktuell.js?v=20261208110305"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anleitung</title>
+<link rel="stylesheet" href="stil.css?v=20261208110305">
+</head>
+<body>
+<div class="text">
+<h1>Anleitung</h1>
+<p class="klein"><a href="kasse.html">Zur Kasse</a></p>
+
+<h2>1. Was ist das?</h2>
+<p>Das <b>Tablet hinter der Theke ist die Kasse</b>. Gäste an den Tischen scannen den <b>QR-Code auf ihrem Tisch</b> und bestellen mit dem eigenen Handy. Die Bestellung erscheint auf dem Tablet, wird an den Tisch gebracht, und der Gast <b>zahlt bar</b>.</p>
+<p>An der Theke wird wie gewohnt mündlich bestellt. Dort gibt es keinen QR-Code.</p>
+<p>Das Tablet merkt sich alles (Karte, Bestellungen, Nummern) und führt die Bestellungen. Die Handys schicken nur ihre Auswahl, die Preise und Summen rechnet immer das Tablet. Es gibt keine Abrechnung und keinen Umsatz in der Kasse. Wer wissen will, wie viel eingenommen wurde, zählt die Kasse selbst.</p>
+<p>Gebraucht werden: ein Tablet mit Internet (WLAN), ein Drucker für die QR-Blätter und die Handys der Gäste (mit mobilen Daten oder WLAN).</p>
+
+<h2>2. Einmal vorher einrichten</h2>
+<p>Am besten ein paar Tage vor dem Fest, mit Ruhe.</p>
+
+<h3>Der Einrichten-Assistent</h3>
+<p>Auf dem Tablet im Browser die <b>Kasse</b> öffnen (die Adresse der Kasse, am besten als Lesezeichen speichern). Beim ersten Öffnen startet der <b>Einrichten-Assistent</b> von selbst. Er führt in fünf Schritten durch alles Wichtige. Jeder Schritt ist freiwillig, „Weiter“ überspringt ihn.</p>
+<ol>
+<li><b>Willkommen:</b> Name des Vereins eintragen. Er steht oben in der Kasse.</li>
+<li><b>Karte:</b> mit der <b>Beispielkarte</b>, <b>leer</b> oder mit einer <b>Sicherung</b> beginnen und darunter anpassen (siehe unten).</li>
+<li><b>Tische und QR-Codes:</b> Anzahl der Tische eintragen und die QR-Codes drucken.</li>
+<li><b>Probebestellung:</b> Das Tablet zeigt einen QR-Code. Mit dem eigenen Handy (mit mobilen Daten) scannen und etwas bestellen. Der Assistent meldet, wenn die Bestellung angekommen ist. Probebestellungen werden danach automatisch auf „erledigt“ gesetzt.</li>
+<li><b>Fertig:</b> Hinweise für den Abend.</li>
+</ol>
+<p>Der Assistent lässt sich jederzeit wieder öffnen: in der Kasse unter <b>Karte und Einstellungen</b> auf <b>Einrichten-Assistent</b> tippen. Ein Tablet, das schon eine Karte hat, startet ihn nicht von selbst.</p>
+<p>Zur Kasse gehört ein <b>Kassen-Code</b> (8 Zeichen). Er entsteht von selbst und steht unter <b>Karte und Einstellungen</b>. Er bleibt gleich, solange am Tablet keine Browserdaten gelöscht werden.</p>
+
+<h3>Karte anlegen</h3>
+<p>Alles unter <b>Karte und Einstellungen</b> → <b>Karte</b> (oder im Schritt „Karte“ des Assistenten). Jede Änderung wird gespeichert, sobald man das Feld verlässt.</p>
+<ol>
+<li><b>+ Kategorie</b> antippen und einen Namen eintragen (z. B. „Getränke“, „Essen“).</li>
+<li>In der Kategorie <b>+ Artikel</b> antippen. Name und <b>Preis</b> eintragen (z. B. 2,50).</li>
+<li><b>ausverkauft:</b> Häkchen setzen, wenn etwas aus ist (siehe Abschnitt 3).</li>
+<li><b>Reihenfolge:</b> Mit <b>↑</b> und <b>↓</b> verschiebt man Kategorien und Artikel. Mit <b>✕</b> löscht man sie (es kommt eine Rückfrage).</li>
+<li><b>Sorten (nur wenn nötig):</b> Im Feld „Sorten“ unter dem Artikel die Sorten mit Komma trennen, z. B. <code>Pils, Radler</code>. Alle Sorten kosten den Preis des Artikels. Beim Gast bekommt jede Sorte eine eigene Kachel. Bleibt das Feld leer, hat der Artikel keine Sorten.</li>
+</ol>
+
+<h3>Karte sichern</h3>
+<ol>
+<li>Unten bei „Karte“ auf <b>Karte sichern (Datei)</b> tippen. Es wird eine Datei <code>karte.json</code> gespeichert.</li>
+<li>Die Datei auf einen anderen Rechner oder ins Handy kopieren.</li>
+<li>Wird das Tablet gewechselt oder geleert: <b>Karte laden (Datei)</b> (oder im Assistenten <b>Sicherung laden</b>) antippen und die Datei wählen. Die jetzige Karte wird nach einer Rückfrage ersetzt.</li>
+</ol>
+
+<h3>QR-Codes drucken</h3>
+<ol>
+<li>In <b>Karte und Einstellungen</b> auf <b>QR-Codes drucken</b> tippen (oder im Schritt „Tische und QR-Codes“ des Assistenten).</li>
+<li>Bei <b>Anzahl Tische</b> die Zahl der Tische eintragen (1 bis 99).</li>
+<li><b>Drucken</b> antippen. Es kommt ein Blatt (A4) je Tisch mit großem QR-Code und „Tisch 5“. Es gibt kein Blatt für die Theke.</li>
+<li>Je ein Blatt auf jeden Tisch legen oder stellen. Die Nummer muss zum Tisch passen.</li>
+</ol>
+<p><b>Drucken an einem anderen Gerät (z. B. Laptop):</b> Die Seite <code>qr.html</code> liegt neben der Kasse. Im Browser des Laptops die Adresse der Kasse öffnen, am Ende <code>kasse.html</code> durch <code>qr.html?kasse=</code> ersetzen und direkt dahinter den Kassen-Code vom Tablet schreiben. Dann wie oben weiter.</p>
+<p><b>Wichtig:</b> Wird der Kassen-Code neu erzeugt (z. B. weil am Tablet die Browserdaten gelöscht wurden), sind <b>alle gedruckten QR-Codes ungültig</b> und müssen neu gedruckt werden. Auch wenn sich die Adresse der Seite ändert, müssen sie neu gedruckt werden.</p>
+
+<h2>3. Am Abend</h2>
+
+<h3>Aufbauen</h3>
+<ol>
+<li>Tablet an den <b>Strom</b> hängen. Es muss den ganzen Abend an bleiben.</li>
+<li>Tablet im <b>WLAN</b>, das Internet muss da sein.</li>
+<li><b>Kasse</b> öffnen. Oben steht „… Handy verbunden“, sobald sich Gäste melden.</li>
+<li>Einmal auf den <b>Ton</b>-Knopf tippen (oben in der Kopfzeile). Dann steht dort „Ton an“ und es piept bei jeder neuen Bestellung. <b>Nach jedem Neuladen der Seite muss man wieder einmal tippen</b>, der Browser erlaubt Ton sonst nicht.</li>
+<li><b>Nur ein Kasse-Tab</b> offen lassen. Zwei Kassen-Seiten überschreiben sich gegenseitig.</li>
+<li>Tipp: In den Tablet-Einstellungen die automatische Bildschirmsperre ausschalten, damit der Bildschirm anbleibt.</li>
+<li>Vor dem Fest einmal <b>Neuer Abend</b> antippen (siehe Abschnitt 5), damit die Nummern bei 1 beginnen und keine Proben mehr in der Liste stehen.</li>
+</ol>
+
+<h3>Eine Bestellung abarbeiten</h3>
+<p>Neue Bestellungen erscheinen als Karten nebeneinander, die älteste oben links. Auf jeder Karte stehen die <b>Nummer</b> mit Uhrzeit, der <b>Tisch</b>, die <b>Posten</b> (z. B. „2 × Bier: Radler“) und die <b>Summe</b> in Euro.</p>
+<ol>
+<li>Getränke und Essen zum Tisch bringen.</li>
+<li>Beim Gast <b>bar kassieren</b>.</li>
+<li>Auf der Karte <b>Erledigt</b> antippen. Die Karte verschwindet.</li>
+</ol>
+<p><b>Ablehnen</b> nur bei Spaß- oder Fehlbestellungen. Es kommt eine Rückfrage. Der Gast sieht am Handy „Leider abgelehnt. Bitte an der Theke nachfragen.“</p>
+<p>Der Gast sieht den Stand auf seinem Handy: Nach dem Bestellen steht dort „Wird zubereitet“, nach <b>Erledigt</b> „Erledigt. Danke!“.</p>
+
+<h3>Ausverkauft</h3>
+<ol>
+<li><b>Karte und Einstellungen</b> aufklappen.</li>
+<li>Beim Artikel das Häkchen <b>ausverkauft</b> setzen.</li>
+<li>Gäste sehen es sofort auf dem Handy. Der Artikel (bei Sorten alle seine Kacheln) ist grau und nicht mehr bestellbar. Das Häkchen wieder wegnehmen, wenn es Nachschub gibt.</li>
+</ol>
+<p><b>Nur eine Sorte ist aus</b> (z. B. kein Radler mehr): Die Sorte aus dem Feld „Sorten“ löschen. Es gibt kein Häkchen je Sorte. Soll sie später wieder da sein, wieder eintragen.</p>
+
+<h2>4. Was der Gast macht</h2>
+<ol>
+<li>Den <b>QR-Code auf dem Tisch</b> mit der Handy-Kamera scannen.</li>
+<li>Die Seite öffnet sich. Oben steht links „Tisch 5“ und rechts „● verbunden“.</li>
+<li>Oben den <b>Reiter</b> wählen (z. B. „Getränke“ oder „Essen“). Gibt es nur eine Kategorie, fehlen die Reiter.</li>
+<li>Eine <b>Kachel antippen</b> = 1 Stück, nochmal antippen = 2 Stück. Auf jeder Kachel steht links <b>−</b>, in der Mitte die Zahl und rechts <b>+</b>. Hat ein Artikel Sorten, gibt es für jede Sorte eine Kachel. Gewählte Kacheln haben einen grünen Rand.</li>
+<li>Unten steht immer die <b>Leiste</b> mit Anzahl und Summe. Antippen öffnet den <b>Korb</b>. Dort lässt sich alles ändern: mit <b>+</b> und <b>−</b> oder die Zahl antippen und eintippen (0 = weg).</li>
+<li><b>Jetzt bestellen</b> antippen. Erst damit wird bestellt. <b>Weiter auswählen</b> führt zurück.</li>
+<li>Es erscheint die <b>Nummer</b> der Bestellung mit Posten und Summe („bitte bar zahlen“). Wenn die Bestellung gebracht wird, bar bezahlen.</li>
+<li>Mehr gewünscht? <b>Noch etwas bestellen</b> antippen.</li>
+</ol>
+<p>Aus Datenschutz zeigt das Handy nur die aktuelle Bestellung, und nur in diesem Browser-Tab. Lädt der Gast die Seite neu, sieht er sie weiter. Ein neuer Scan (neuer Tab) beginnt leer. Nach „Noch etwas bestellen“ ist die alte Bestellung weg.</p>
+
+<h2>5. Nach dem Abend</h2>
+<ol>
+<li><b>Karte und Einstellungen</b> aufklappen.</li>
+<li><b>Neuer Abend</b> antippen. Es kommt eine Rückfrage, sind noch Bestellungen offen, steht das dort dabei.</li>
+<li>Danach sind <b>alle Bestellungen gelöscht</b> und die Nummern beginnen wieder bei 1. <b>Karte und Kassen-Code bleiben</b>, die gedruckten QR-Codes gelten weiter.</li>
+</ol>
+
+<h2>6. Was tun, wenn …</h2>
+
+<h3>… das Handy „Kasse nicht erreichbar“ zeigt?</h3>
+<ol>
+<li>Ist das Tablet <b>an</b>?</li>
+<li>Ist die <b>Kasse-Seite offen</b> (nicht im Hintergrund geschlossen)?</li>
+<li>Hat das Tablet <b>Internet</b>?</li>
+<li>Am Handy die Seite <b>neu laden</b>.</li>
+</ol>
+<p>Bestellt ein Gast, während die Kasse nicht erreichbar ist, wird die Bestellung beim nächsten Verbinden gesendet. Der Gast muss dann kurz warten.</p>
+
+<h3>… das Tablet nicht piept?</h3>
+<p>Einmal auf <b>Ton</b> tippen. Nach jedem Neuladen der Seite ist der Ton wieder aus.</p>
+
+<h3>… das Tablet eine alte Seite zeigt?</h3>
+<p>Die Seite neu laden. Bestellungen gehen dabei nicht verloren.</p>
+
+<h3>… eine Bestellung abgelehnt wird?</h3>
+<p>Der Gast sieht am Handy „Nicht bestellt:“ und den Grund, z. B. „… ist leider ausverkauft.“ Der Korb geht mit seiner Auswahl wieder auf. Er ändert sie und bestellt noch einmal. Hat ein Helfer auf <b>Ablehnen</b> getippt, steht beim Gast „Leider abgelehnt. Bitte an der Theke nachfragen.“</p>
+
+<h3>… zwei Kasse-Tabs offen sind?</h3>
+<p>Einen schließen. Sie überschreiben sich gegenseitig, dabei können Bestellungen verloren gehen.</p>
+
+<h3>… am Tablet die Browserdaten gelöscht wurden?</h3>
+<p>Dann sind Bestellungen, Karte und Kassen-Code weg.</p>
+<ol>
+<li><b>Karte laden (Datei)</b> und die gesicherte <code>karte.json</code> wählen.</li>
+<li>Es gibt jetzt einen neuen Kassen-Code. <b>Alle QR-Codes neu drucken.</b></li>
+</ol>
+
+<h2>7. Probedurchlauf (Checkliste)</h2>
+<p>Vor dem ersten Fest mit Tablet und 2 bis 3 Handys durchspielen, so wie am echten Abend: Tablet im WLAN, Handys nur mit mobilen Daten (WLAN am Handy aus).</p>
+<ul class="liste">
+<li>☐ Tablet im WLAN, Kasse offen, einmal <b>Ton</b> getippt.</li>
+<li>☐ Die Handys sitzen an <b>verschiedenen Tischen</b> (verschiedene QR-Codes).</li>
+<li>☐ Mindestens <b>ein iPhone</b> dabei.</li>
+<li>☐ Bestellung <b>mit Sorten</b> und mit <b>eingetippter Menge</b> (im Korb die Zahl antippen und tippen).</li>
+<li>☐ Am Tablet erscheint die Karte mit Nummer, Tisch, Posten und Summe. Es <b>piept</b>.</li>
+<li>☐ <b>Erledigt</b> antippen: Das Handy zeigt „Erledigt. Danke!“.</li>
+<li>☐ <b>Ablehnen</b> antippen: Das Handy zeigt „Leider abgelehnt. …“.</li>
+<li>☐ Nach <b>Noch etwas bestellen</b> und nach einem <b>neuen Scan</b> ist die alte Bestellung nicht mehr zu sehen.</li>
+<li>☐ <b>ausverkauft</b>-Häkchen setzen, während ein Gast die Karte offen hat: Der Artikel wird sofort grau.</li>
+<li>☐ <b>Tablet neu laden:</b> Die Bestellungen sind noch da. Der Ton muss neu getippt werden.</li>
+<li>☐ Ein Handy kurz <b>offline</b> (Flugmodus) und wieder online: Es verbindet sich neu, eine Bestellung geht trotzdem durch.</li>
+<li>☐ Einen <b>QR-Code vom Papier</b> scannen (nicht vom Bildschirm).</li>
+<li>☐ <b>Neuer Abend</b> antippen: Die Liste ist leer, die nächste Bestellung hat Nr. 1.</li>
+</ul>
+</div>
+</body>
+</html>

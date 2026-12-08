@@ -2,14 +2,14 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<script src="aktuell.js?v=20261203160321"></script>
+<script src="aktuell.js?v=20261208110305"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kasse</title>
-<link rel="stylesheet" href="stil.css?v=20261203160321">
+<link rel="stylesheet" href="stil.css?v=20261208110305">
 </head>
 <body>
 <div class="kopf">
-  <h1>Kasse</h1>
+  <h1>Kasse <span id="verein" class="klein"></span></h1>
   <p id="status" class="aus">Verbinde mit dem Internet …</p>
   <button id="ton" class="aus">🔕 Ton aus – tippen zum Einschalten</button>
 </div>
@@ -20,23 +20,78 @@
 
 <details>
 <summary>Karte und Einstellungen</summary>
+<p><button id="assistentAuf">Einrichten-Assistent</button> <a href="anleitung.html">Anleitung</a></p>
 <p>Kassen-Code: <b id="code"></b></p>
 <p><a id="qrlink">QR-Codes drucken</a></p>
 <p><button id="neuerAbend">Neuer Abend</button><br><span class="klein">Löscht alle Bestellungen. Karte und Kassen-Code bleiben.</span></p>
 
 <h2>Karte</h2>
+<div id="kartenAlt"><div id="kartenOrt">
 <div id="karte"></div>
 <p><button id="neueKat">+ Kategorie</button></p>
+</div></div>
 <p class="klein">Sicherung, falls das Tablet gewechselt oder geleert wird:</p>
 <p><button id="sichern">Karte sichern (Datei)</button> <button id="laden">Karte laden (Datei)</button>
-<input type="file" id="datei" accept=".json,application/json" hidden></p>
+</p>
 </details>
 
-<script src="peerjs.min.js?v=20261203160321"></script>
-<script src="karte.js?v=20261203160321"></script>
-<script src="bestellungen.js?v=20261203160321"></script>
-<script src="verbindung.js?v=20261203160321"></script>
-<script src="geraet.js?v=20261203160321"></script>
+<dialog id="assistent">
+  <div class="akopf"><span id="schritt" class="klein"></span><button id="aZu" aria-label="Schließen">✕</button></div>
+
+  <section data-s="1">
+    <h2>Willkommen!</h2>
+    <p>Hier richtest du die Kasse in wenigen Schritten ein. Alles ist freiwillig: „Weiter“ überspringt einen Schritt, und du kannst alles später ändern.</p>
+    <p><label>Name des Vereins:<br><input id="vereinFeld" maxlength="60" placeholder="z. B. Sportverein Musterdorf" autocomplete="off"></label></p>
+    <p class="klein">Der Name steht oben in der Kasse.</p>
+  </section>
+
+  <section data-s="2" hidden>
+    <h2>Karte</h2>
+    <p>Womit möchtest du anfangen? Darunter kannst du alles anpassen.</p>
+    <p class="wahl"><button id="beispiel">Beispielkarte</button> <button id="leerStart">Leer anfangen</button> <button id="aLaden">Sicherung laden</button>
+    <input type="file" id="datei" accept=".json,application/json" hidden></p>
+    <div id="kartenNeu"></div>
+  </section>
+
+  <section data-s="3" hidden>
+    <h2>Tische und QR-Codes</h2>
+    <p><label>Anzahl Tische: <input type="number" id="tische" min="1" max="99" inputmode="numeric"></label></p>
+    <p>Für jeden Tisch gibt es ein Blatt mit QR-Code. Gäste scannen es und bestellen mit dem eigenen Handy.</p>
+    <p><a id="qrDrucken" href="qr.html" target="_blank" rel="noopener">QR-Codes drucken</a> <span class="klein">(öffnet in einem neuen Tab)</span></p>
+  </section>
+
+  <section data-s="4" hidden>
+    <h2>Probebestellung</h2>
+    <p id="probeHinweis">Erst eine Karte anlegen.</p>
+    <div id="probe">
+      <p>Scanne den Code mit deinem eigenen Handy (mit mobilen Daten, nicht im WLAN) und bestelle etwas.</p>
+      <div id="probeQr"></div>
+    </div>
+    <p id="probeOk" class="an" hidden></p>
+    <p class="klein">Probebestellungen werden beim Verlassen dieses Schritts auf „erledigt“ gesetzt.</p>
+  </section>
+
+  <section data-s="5" hidden>
+    <h2>Fertig!</h2>
+    <p>Für den Abend:</p>
+    <ul>
+      <li>Tablet am Strom und im WLAN.</li>
+      <li>Kasse offen lassen, nur ein Kasse-Tab.</li>
+      <li>Einmal den Ton-Knopf antippen, sonst piept es nicht.</li>
+      <li>Vor dem Fest „Neuer Abend“ antippen, dann beginnen die Nummern bei 1.</li>
+    </ul>
+    <p>Mehr steht in der <a href="anleitung.html" target="_blank" rel="noopener">Anleitung</a>.</p>
+  </section>
+
+  <div class="anav"><button id="aZurueck">Zurück</button> <button id="aWeiter" class="gruen">Weiter</button></div>
+</dialog>
+
+<script src="peerjs.min.js?v=20261208110305"></script>
+<script src="qrcode.js?v=20261208110305"></script>
+<script src="karte.js?v=20261208110305"></script>
+<script src="bestellungen.js?v=20261208110305"></script>
+<script src="verbindung.js?v=20261208110305"></script>
+<script src="geraet.js?v=20261208110305"></script>
 <script>
   const $ = (id) => document.getElementById(id);
   const stand = JSON.parse(localStorage.getItem('bestellStand')) || leererStand();
@@ -54,7 +109,7 @@
         const { bestellung, fehler } = bestellungAnnehmen(d, karte, stand);
         if (bestellung) localStorage.setItem('bestellStand', JSON.stringify(stand));
         antworte(fehler ? { typ: 'abgelehnt', id: d.id, grund: fehler } : { typ: 'angenommen', bestellung });
-        if (stand.liste.length > vorher) { piep(); zeichneBestellungen(); } // nicht bei erneut gesendeter Bestellung
+        if (stand.liste.length > vorher) { piep(); zeichneBestellungen(); probeAngekommen(bestellung); } // nicht bei erneut gesendeter Bestellung
       }
     },
   });
@@ -221,8 +276,98 @@
     } catch (e) { alert(e.message); }
   };
 
+  // ---- Einrichten-Assistent ----
+  const dlg = $('assistent');
+  let schritt = 0; // 0 = Assistent zu
+  let probe = []; // Bestellungen, die während Schritt 4 ankamen, nur diese werden beim Verlassen erledigt
+
+  function vereinSetzen(text) {
+    const name = text.trim().slice(0, 60);
+    if (name) localStorage.setItem('vereinsName', name); else localStorage.removeItem('vereinsName');
+    $('verein').textContent = name ? '· ' + name : '';
+  }
+  const tischZahl = (v) => { const n = parseInt(v); return n >= 1 && n <= 99 ? n : 10; };
+
+  function probeAngekommen(b) {
+    if (schritt !== 4) return;
+    probe.push(b.id);
+    $('probeOk').textContent = 'Hat geklappt! Bestellung Nr. ' + b.nummer + ' ist angekommen.';
+    $('probeOk').hidden = false;
+  }
+
+  // Was beim Verlassen eines Schritts aufzuräumen ist (Weiter, Zurück, Schließen, Esc)
+  function verlasse() {
+    if (schritt === 1) vereinSetzen($('vereinFeld').value);
+    if (schritt === 2) $('kartenAlt').append($('kartenOrt')); // der Editor geht an seinen Platz zurück
+    if (schritt === 3) localStorage.setItem('tischAnzahl', tischZahl($('tische').value));
+    if (schritt === 4) {
+      const geaendert = probe.map((id) => statusSetzen(stand, id, 'erledigt')).filter(Boolean);
+      probe = [];
+      if (geaendert.length) {
+        localStorage.setItem('bestellStand', JSON.stringify(stand));
+        kasse.senden({ typ: 'status', liste: geaendert.map(({ id, status }) => ({ id, status })) });
+        zeichneBestellungen();
+      }
+    }
+  }
+
+  function gehe(n) {
+    verlasse();
+    schritt = n;
+    dlg.querySelectorAll('[data-s]').forEach((s) => { s.hidden = +s.dataset.s !== n; });
+    $('schritt').textContent = 'Schritt ' + n + ' von 5';
+    $('aZurueck').hidden = n === 1;
+    $('aWeiter').textContent = n === 5 ? 'Fertig' : 'Weiter';
+    dlg.scrollTop = 0;
+    if (n === 1) $('vereinFeld').value = localStorage.getItem('vereinsName') || '';
+    if (n === 2) $('kartenNeu').append($('kartenOrt'));
+    if (n === 3) { $('tische').value = tischZahl(localStorage.getItem('tischAnzahl')); tischLink(); }
+    if (n === 4) {
+      const bestellbar = karte.kategorien.some((k) => k.artikel.some((a) => !a.aus));
+      $('probeHinweis').hidden = bestellbar;
+      $('probe').hidden = !bestellbar;
+      $('probeOk').hidden = true;
+      if (bestellbar) {
+        const q = qrcode(0, 'M');
+        q.addData(new URL('bestellen.html?kasse=' + kasse.code + '&tisch=1', location.href).href);
+        q.make();
+        $('probeQr').innerHTML = q.createSvgTag({ cellSize: 1, margin: 4, scalable: true });
+      }
+    }
+  }
+
+  function tischLink() { $('qrDrucken').href = 'qr.html?kasse=' + kasse.code + '&anzahl=' + tischZahl($('tische').value); }
+  $('tische').oninput = tischLink;
+  $('tische').onchange = () => { $('tische').value = tischZahl($('tische').value); tischLink(); };
+
+  function oeffne() { gehe(1); dlg.showModal(); }
+  function schliesse() { // sofort aufräumen, das close-Ereignis kommt erst später (und nur bei Esc von allein)
+    if (!schritt) return;
+    verlasse();
+    schritt = 0;
+    localStorage.setItem('eingerichtet', '1');
+    dlg.close();
+  }
+  dlg.onclose = schliesse; // Esc
+  $('aZu').onclick = schliesse;
+  $('aZurueck').onclick = () => gehe(schritt - 1);
+  $('aWeiter').onclick = () => (schritt === 5 ? schliesse() : gehe(schritt + 1));
+  $('assistentAuf').onclick = oeffne;
+
+  function karteErsetzen(neu) {
+    if (karte.kategorien.length && !confirm('Die jetzige Karte wird ersetzt. Weiter?')) return;
+    karte = neu;
+    speichern();
+    zeichne();
+  }
+  $('beispiel').onclick = () => karteErsetzen(beispielKarte());
+  $('leerStart').onclick = () => karteErsetzen(leereKarte());
+  $('aLaden').onclick = () => $('datei').click();
+
+  vereinSetzen(localStorage.getItem('vereinsName') || '');
   zeichne();
   zeichneBestellungen();
+  if (!localStorage.getItem('eingerichtet') && !karte.kategorien.length) oeffne();
 </script>
 </body>
 </html>

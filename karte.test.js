@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert');
-const { leereKarte, preisLesen, preisText, mengeLesen, sortenLesen, neueKategorie, neuerArtikel, verschiebe, karteLesen } = require('./karte');
+const { leereKarte, preisLesen, preisText, mengeLesen, sortenLesen, neueKategorie, neuerArtikel, verschiebe, karteLesen, beispielKarte } = require('./karte');
 
 test('Preis lesen: Komma, Punkt, Euro-Zeichen, ungültig', () => {
   assert.deepStrictEqual(['2,50', '2.5', '2', ' 3,05 € ', '0', '0,1', '12,99'].map(preisLesen), [250, 250, 200, 305, 0, 10, 1299]);
@@ -81,4 +81,11 @@ test('Sicherung: kaputte Dateien werden abgelehnt', () => {
   assert.throws(() => karteLesen(mit((k) => { k.kategorien[0].artikel[0].sorten = ['Radler', 5]; })), /Sorten/);
   // Falsche naechsteId in der Datei wird korrigiert
   assert.strictEqual(karteLesen(mit((k) => { k.naechsteId = 1; })).naechsteId, 3);
+});
+
+test('Beispielkarte ist eine gültige Karte mit Artikeln', () => {
+  const k = beispielKarte();
+  assert.deepStrictEqual(karteLesen(JSON.stringify(k)), k);
+  assert.strictEqual(k.kategorien.length, 2);
+  assert.ok(k.kategorien.every((kat) => kat.artikel.length > 0));
 });

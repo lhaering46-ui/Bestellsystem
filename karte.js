@@ -45,6 +45,19 @@ function neuerArtikel(karte, kat, name, preis) {
   return art;
 }
 
+// Kleine Karte zum Ausprobieren im Einrichten-Assistenten.
+function beispielKarte() {
+  const k = leereKarte();
+  const getraenke = neueKategorie(k, 'Getränke');
+  neuerArtikel(k, getraenke, 'Bier', 300).sorten = ['Pils', 'Radler'];
+  neuerArtikel(k, getraenke, 'Cola', 250);
+  neuerArtikel(k, getraenke, 'Wasser', 200);
+  const essen = neueKategorie(k, 'Essen');
+  neuerArtikel(k, essen, 'Bratwurst', 350);
+  neuerArtikel(k, essen, 'Pommes', 300);
+  return k;
+}
+
 // Tauscht liste[i] mit dem Nachbarn darüber (-1) oder darunter (+1). Am Rand passiert nichts.
 function verschiebe(liste, i, richtung) {
   const j = i + richtung;
@@ -83,4 +96,4 @@ function karteLesen(text) {
   };
 }
 
-if (typeof module !== 'undefined') module.exports = { leereKarte, preisLesen, preisText, mengeLesen, sortenLesen, neueKategorie, neuerArtikel, verschiebe, karteLesen }; // Node-Test; im Browser sind die Namen global
+if (typeof module !== 'undefined') module.exports = { leereKarte, preisLesen, preisText, mengeLesen, sortenLesen, neueKategorie, neuerArtikel, verschiebe, karteLesen, beispielKarte }; // Node-Test; im Browser sind die Namen global

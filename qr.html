@@ -2,10 +2,10 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<script src="aktuell.js?v=20261203160321"></script>
+<script src="aktuell.js?v=20261208110305"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>QR-Codes drucken</title>
-<link rel="stylesheet" href="stil.css?v=20261203160321">
+<link rel="stylesheet" href="stil.css?v=20261208110305">
 </head>
 <body>
 <div class="nurbildschirm">
@@ -19,7 +19,7 @@
 </div>
 <div id="blaetter"></div>
 
-<script src="qrcode.js?v=20261203160321"></script>
+<script src="qrcode.js?v=20261208110305"></script>
 <script>
   const $ = (id) => document.getElementById(id);
   // Der Code kommt aus der Adresse (zum Drucken am Laptop) oder aus dem Speicher des Tablets. Erzeugt wird er nur in der Kasse.
@@ -41,10 +41,14 @@
   function zeichne() {
     const n = Math.min(99, Math.max(1, parseInt($('anzahl').value) || 1));
     $('anzahl').value = n;
+    localStorage.setItem('tischAnzahl', n); // die Kasse schlägt beim nächsten Mal dieselbe Zahl vor
     $('blaetter').innerHTML = Array.from({ length: n }, (_, i) => i + 1).map(blatt).join('');
   }
 
   if (gueltig) {
+    // Vorgabe: Adresse (aus dem Assistenten der Kasse), sonst zuletzt benutzte Zahl, sonst 10. Unsinn ergibt 10.
+    const vorgabe = parseInt(new URLSearchParams(location.search).get('anzahl') || localStorage.getItem('tischAnzahl'));
+    $('anzahl').value = vorgabe >= 1 && vorgabe <= 99 ? vorgabe : 10;
     $('anzahl').onchange = zeichne;
     $('drucken').onclick = () => print();
     zeichne();
