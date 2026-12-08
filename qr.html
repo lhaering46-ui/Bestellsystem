@@ -2,10 +2,10 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<script src="aktuell.js?v=20261208110305"></script>
+<script src="aktuell.js?v=20261208113747"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>QR-Codes drucken</title>
-<link rel="stylesheet" href="stil.css?v=20261208110305">
+<link rel="stylesheet" href="stil.css?v=20261208113747">
 </head>
 <body>
 <div class="nurbildschirm">
@@ -19,18 +19,24 @@
 </div>
 <div id="blaetter"></div>
 
-<script src="qrcode.js?v=20261208110305"></script>
+<script src="qrcode.js?v=20261208113747"></script>
 <script>
   const $ = (id) => document.getElementById(id);
   // Der Code kommt aus der Adresse (zum Drucken am Laptop) oder aus dem Speicher des Tablets. Erzeugt wird er nur in der Kasse.
   const code = (new URLSearchParams(location.search).get('kasse') || localStorage.getItem('kassenCode') || '').toUpperCase();
   const gueltig = /^[A-Z0-9]{8}$/.test(code); // sonst könnte ein Link beliebigen Text in die Seite bringen
+  const esc = (s) => s.replace(/[&<>"]/g, (c) => '&#' + c.charCodeAt(0) + ';');
+  // Name und Farbe liegen im Speicher dieses Tablets. Am Laptop (nur ?kasse=) fehlen sie: dann Vorgabe-Farbe und Band ohne Text.
+  const name = (localStorage.getItem('vereinsName') || '').slice(0, 60);
+  const farbe = localStorage.getItem('vereinsFarbe');
+  if (/^#[0-9a-f]{6}$/i.test(farbe)) document.documentElement.style.setProperty('--farbe', farbe);
 
   function blatt(tisch) {
     const q = qrcode(0, 'M');
     q.addData(new URL('bestellen.html?kasse=' + code + '&tisch=' + tisch, location.href).href);
     q.make();
     return `<section class="qrblatt">
+      <p class="vname">${esc(name)}</p>
       <h2>Tisch ${tisch}</h2>
       ${q.createSvgTag({ cellSize: 1, margin: 4, scalable: true })}
       <p class="scannen">Scannen und bestellen</p>

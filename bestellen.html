@@ -2,16 +2,19 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<script src="aktuell.js?v=20261208110305"></script>
+<script src="aktuell.js?v=20261208113747"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Bestellen</title>
-<link rel="stylesheet" href="stil.css?v=20261208110305">
+<link rel="stylesheet" href="stil.css?v=20261208113747">
 </head>
 <body class="handy">
-<div class="kopfzeile">
-  <h1 id="ort">Bestellen</h1>
-  <span id="status" hidden>● verbinde …</span>
-</div>
+<header class="seitenkopf">
+  <p class="vname" id="vname"></p>
+  <div class="kopfzeile">
+    <h1 id="ort">Bestellen</h1>
+    <span id="status" hidden>● verbinde …</span>
+  </div>
+</header>
 <p id="keinKontakt" class="klein" hidden>Kasse nicht erreichbar, wird weiter versucht …</p>
 
 <div id="auswahl" hidden>
@@ -37,9 +40,9 @@
   <p><button id="nochmal">Noch etwas bestellen</button></p>
 </div>
 
-<script src="peerjs.min.js?v=20261208110305"></script>
-<script src="karte.js?v=20261208110305"></script>
-<script src="verbindung.js?v=20261208110305"></script>
+<script src="peerjs.min.js?v=20261208113747"></script>
+<script src="karte.js?v=20261208113747"></script>
+<script src="verbindung.js?v=20261208113747"></script>
 <script>
   // Kasse und Tisch stehen im QR-Code: ?kasse=…&tisch=5 (nur Tische, 1 bis 3 Ziffern)
   const adresse = new URLSearchParams(location.search);
@@ -69,7 +72,7 @@
       if (meine?.status === 'neu') handy.senden({ typ: 'status?', ids: [meine.id] }); // währenddessen verpasste Änderungen nachholen
     },
     beiNachricht(d) {
-      if (d.typ === 'karte') karte = d.karte;
+      if (d.typ === 'karte') { karte = d.karte; vereinZeigen(d.verein); }
       else if (d.typ === 'status' && Array.isArray(d.liste)) {
         const s = meine && d.liste.find((x) => x.id === meine.id);
         if (s) { meine.status = s.status; sessionStorage.setItem('meineBestellung', JSON.stringify(meine)); }
@@ -97,6 +100,13 @@
       zeige();
     },
   });
+
+  // Name und Farbe kommen von außen (Kasse): Name nur als Text, Farbe nur als #rrggbb, sonst die Vorgabe aus stil.css.
+  function vereinZeigen(v) {
+    if (!v) return; // ältere Kasse schickt keine
+    $('vname').textContent = typeof v.name === 'string' ? v.name.slice(0, 60) : '';
+    document.documentElement.style.setProperty('--farbe', /^#[0-9a-f]{6}$/i.test(v.farbe) ? v.farbe : '');
+  }
 
   // Zustand: 'an' (grün), 'aus' (rot) oder '' (neutral, vor dem ersten Verbinden)
   function zeigeStatus(zustand) {

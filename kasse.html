@@ -2,10 +2,10 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<script src="aktuell.js?v=20261208110305"></script>
+<script src="aktuell.js?v=20261208113747"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kasse</title>
-<link rel="stylesheet" href="stil.css?v=20261208110305">
+<link rel="stylesheet" href="stil.css?v=20261208113747">
 </head>
 <body>
 <div class="kopf">
@@ -42,7 +42,9 @@
     <h2>Willkommen!</h2>
     <p>Hier richtest du die Kasse in wenigen Schritten ein. Alles ist freiwillig: „Weiter“ überspringt einen Schritt, und du kannst alles später ändern.</p>
     <p><label>Name des Vereins:<br><input id="vereinFeld" maxlength="60" placeholder="z. B. Sportverein Musterdorf" autocomplete="off"></label></p>
-    <p class="klein">Der Name steht oben in der Kasse.</p>
+    <p>Farbe des Vereins:</p>
+    <div id="farben" class="farben" role="group" aria-label="Vereinsfarbe"></div>
+    <p class="klein">Name und Farbe erscheinen oben in der Kasse, auf der Bestellseite der Gäste und auf den QR-Blättern.</p>
   </section>
 
   <section data-s="2" hidden>
@@ -86,12 +88,12 @@
   <div class="anav"><button id="aZurueck">Zurück</button> <button id="aWeiter" class="gruen">Weiter</button></div>
 </dialog>
 
-<script src="peerjs.min.js?v=20261208110305"></script>
-<script src="qrcode.js?v=20261208110305"></script>
-<script src="karte.js?v=20261208110305"></script>
-<script src="bestellungen.js?v=20261208110305"></script>
-<script src="verbindung.js?v=20261208110305"></script>
-<script src="geraet.js?v=20261208110305"></script>
+<script src="peerjs.min.js?v=20261208113747"></script>
+<script src="qrcode.js?v=20261208113747"></script>
+<script src="karte.js?v=20261208113747"></script>
+<script src="bestellungen.js?v=20261208113747"></script>
+<script src="verbindung.js?v=20261208113747"></script>
+<script src="geraet.js?v=20261208113747"></script>
 <script>
   const $ = (id) => document.getElementById(id);
   const stand = JSON.parse(localStorage.getItem('bestellStand')) || leererStand();
@@ -101,7 +103,7 @@
       $('status').className = 'an';
     },
     beiNachricht(d, antworte) {
-      if (d.typ === 'karte?') antworte({ typ: 'karte', karte });
+      if (d.typ === 'karte?') antworte(karteNachricht());
       else if (d.typ === 'status?' && Array.isArray(d.ids)) { // Handy fragt nach dem Verbinden, was aus seinen Bestellungen wurde
         antworte({ typ: 'status', liste: stand.liste.filter((b) => d.ids.includes(b.id)).map(({ id, status }) => ({ id, status })) });
       } else if (d.typ === 'bestellung') {
@@ -115,6 +117,12 @@
   });
   $('code').textContent = kasse.code;
   $('qrlink').href = 'qr.html?kasse=' + kasse.code;
+
+  // ---- Verein: Name und Farbe (6 Farben, weißer Text darauf mit Kontrast >= 4.5:1) ----
+  const FARBEN = [['Blau', '#1d4f91'], ['Rot', '#b3261e'], ['Grün', '#1e6b3a'], ['Orange', '#b45309'], ['Violett', '#6a3d9a'], ['Petrol', '#0e6d75']];
+  const vereinsFarbe = () => { const f = localStorage.getItem('vereinsFarbe'); return FARBEN.some(([, h]) => h === f) ? f : FARBEN[0][1]; };
+  const vereinsDaten = () => ({ name: localStorage.getItem('vereinsName') || '', farbe: vereinsFarbe() });
+  const karteNachricht = () => ({ typ: 'karte', karte, verein: vereinsDaten() }); // Name und Farbe reisen mit der Karte zu den Handys
 
   // ---- Bestellungen abarbeiten ----
   let ton = null; // AudioContext, der Browser erlaubt Ton erst nach einem Tipp
@@ -178,7 +186,7 @@
   let karte = leereKarte();
   try { if (localStorage.getItem('karte')) karte = karteLesen(localStorage.getItem('karte')); }
   catch (e) { alert(e.message + '\nBitte die Karte aus der Sicherung laden.'); }
-  const speichern = () => { localStorage.setItem('karte', JSON.stringify(karte)); kasse.senden({ typ: 'karte', karte }); }; // Handys sehen Änderungen sofort
+  const speichern = () => { localStorage.setItem('karte', JSON.stringify(karte)); kasse.senden(karteNachricht()); }; // Handys sehen Änderungen sofort
   const esc = (s) => s.replace(/[&<>"]/g, (c) => '&#' + c.charCodeAt(0) + ';');
   const knoepfe = '<button data-tat="hoch" aria-label="nach oben">↑</button><button data-tat="runter" aria-label="nach unten">↓</button><button data-tat="weg" aria-label="löschen">✕</button>';
 
@@ -285,7 +293,20 @@
     const name = text.trim().slice(0, 60);
     if (name) localStorage.setItem('vereinsName', name); else localStorage.removeItem('vereinsName');
     $('verein').textContent = name ? '· ' + name : '';
+    kasse.senden(karteNachricht());
   }
+  function farbeZeigen() {
+    const f = vereinsFarbe();
+    document.documentElement.style.setProperty('--farbe', f);
+    $('farben').innerHTML = FARBEN.map(([name, hex]) => `<button data-farbe="${hex}" aria-label="${name}" aria-pressed="${hex === f}" style="background:${hex}">${hex === f ? '✓' : ''}</button>`).join('');
+  }
+  $('farben').onclick = (e) => {
+    const hex = e.target.dataset.farbe;
+    if (!hex) return;
+    localStorage.setItem('vereinsFarbe', hex);
+    farbeZeigen();
+    kasse.senden(karteNachricht());
+  };
   const tischZahl = (v) => { const n = parseInt(v); return n >= 1 && n <= 99 ? n : 10; };
 
   function probeAngekommen(b) {
@@ -365,6 +386,7 @@
   $('aLaden').onclick = () => $('datei').click();
 
   vereinSetzen(localStorage.getItem('vereinsName') || '');
+  farbeZeigen();
   zeichne();
   zeichneBestellungen();
   if (!localStorage.getItem('eingerichtet') && !karte.kategorien.length) oeffne();

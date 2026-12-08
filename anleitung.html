@@ -2,10 +2,10 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<script src="aktuell.js?v=20261208110305"></script>
+<script src="aktuell.js?v=20261208113747"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Anleitung</title>
-<link rel="stylesheet" href="stil.css?v=20261208110305">
+<link rel="stylesheet" href="stil.css?v=20261208113747">
 </head>
 <body>
 <div class="text">
@@ -24,7 +24,7 @@
 <h3>Der Einrichten-Assistent</h3>
 <p>Auf dem Tablet im Browser die <b>Kasse</b> öffnen (die Adresse der Kasse, am besten als Lesezeichen speichern). Beim ersten Öffnen startet der <b>Einrichten-Assistent</b> von selbst. Er führt in fünf Schritten durch alles Wichtige. Jeder Schritt ist freiwillig, „Weiter“ überspringt ihn.</p>
 <ol>
-<li><b>Willkommen:</b> Name des Vereins eintragen. Er steht oben in der Kasse.</li>
+<li><b>Willkommen:</b> Name des Vereins eintragen und eine <b>Vereinsfarbe</b> wählen (sechs zur Auswahl). Beides erscheint oben in der Kasse, im Kopf der Bestellseite der Gäste und auf den QR-Blättern. Die Farbe wirkt sofort.</li>
 <li><b>Karte:</b> mit der <b>Beispielkarte</b>, <b>leer</b> oder mit einer <b>Sicherung</b> beginnen und darunter anpassen (siehe unten).</li>
 <li><b>Tische und QR-Codes:</b> Anzahl der Tische eintragen und die QR-Codes drucken.</li>
 <li><b>Probebestellung:</b> Das Tablet zeigt einen QR-Code. Mit dem eigenen Handy (mit mobilen Daten) scannen und etwas bestellen. Der Assistent meldet, wenn die Bestellung angekommen ist. Probebestellungen werden danach automatisch auf „erledigt“ gesetzt.</li>
@@ -54,10 +54,11 @@
 <ol>
 <li>In <b>Karte und Einstellungen</b> auf <b>QR-Codes drucken</b> tippen (oder im Schritt „Tische und QR-Codes“ des Assistenten).</li>
 <li>Bei <b>Anzahl Tische</b> die Zahl der Tische eintragen (1 bis 99).</li>
-<li><b>Drucken</b> antippen. Es kommt ein Blatt (A4) je Tisch mit großem QR-Code und „Tisch 5“. Es gibt kein Blatt für die Theke.</li>
+<li><b>Drucken</b> antippen. Es kommt ein Blatt (A4) je Tisch mit großem QR-Code und „Tisch 5“. Es gibt kein Blatt für die Theke. Oben auf dem Blatt stehen der Vereinsname und ein Band in der Vereinsfarbe.</li>
+<li><b>Im Druckfenster „Hintergrundgrafiken“ (je nach Browser „Hintergrundfarben und -bilder“) anhaken.</b> Sonst fehlen die Farbflächen, und der weiße Text auf dem Band ist nicht zu lesen.</li>
 <li>Je ein Blatt auf jeden Tisch legen oder stellen. Die Nummer muss zum Tisch passen.</li>
 </ol>
-<p><b>Drucken an einem anderen Gerät (z. B. Laptop):</b> Die Seite <code>qr.html</code> liegt neben der Kasse. Im Browser des Laptops die Adresse der Kasse öffnen, am Ende <code>kasse.html</code> durch <code>qr.html?kasse=</code> ersetzen und direkt dahinter den Kassen-Code vom Tablet schreiben. Dann wie oben weiter.</p>
+<p><b>Drucken an einem anderen Gerät (z. B. Laptop):</b> Die Seite <code>qr.html</code> liegt neben der Kasse. Im Browser des Laptops die Adresse der Kasse öffnen, am Ende <code>kasse.html</code> durch <code>qr.html?kasse=</code> ersetzen und direkt dahinter den Kassen-Code vom Tablet schreiben. Dann wie oben weiter. Name und Farbe des Vereins liegen nur im Tablet: Am Laptop erscheint das Band deshalb in der Standardfarbe und ohne Namen.</p>
 <p><b>Wichtig:</b> Wird der Kassen-Code neu erzeugt (z. B. weil am Tablet die Browserdaten gelöscht wurden), sind <b>alle gedruckten QR-Codes ungültig</b> und müssen neu gedruckt werden. Auch wenn sich die Adresse der Seite ändert, müssen sie neu gedruckt werden.</p>
 
 <h2>3. Am Abend</h2>
@@ -94,9 +95,9 @@
 <h2>4. Was der Gast macht</h2>
 <ol>
 <li>Den <b>QR-Code auf dem Tisch</b> mit der Handy-Kamera scannen.</li>
-<li>Die Seite öffnet sich. Oben steht links „Tisch 5“ und rechts „● verbunden“.</li>
+<li>Die Seite öffnet sich. Oben steht in der Farbe des Vereins sein Name, darunter links „Tisch 5“ und rechts „● verbunden“.</li>
 <li>Oben den <b>Reiter</b> wählen (z. B. „Getränke“ oder „Essen“). Gibt es nur eine Kategorie, fehlen die Reiter.</li>
-<li>Eine <b>Kachel antippen</b> = 1 Stück, nochmal antippen = 2 Stück. Auf jeder Kachel steht links <b>−</b>, in der Mitte die Zahl und rechts <b>+</b>. Hat ein Artikel Sorten, gibt es für jede Sorte eine Kachel. Gewählte Kacheln haben einen grünen Rand.</li>
+<li>Eine <b>Kachel antippen</b> = 1 Stück, nochmal antippen = 2 Stück. Auf jeder Kachel steht links <b>−</b>, in der Mitte die Zahl und rechts <b>+</b>. Hat ein Artikel Sorten, gibt es für jede Sorte eine Kachel. Gewählte Kacheln haben einen Rand in der Vereinsfarbe.</li>
 <li>Unten steht immer die <b>Leiste</b> mit Anzahl und Summe. Antippen öffnet den <b>Korb</b>. Dort lässt sich alles ändern: mit <b>+</b> und <b>−</b> oder die Zahl antippen und eintippen (0 = weg).</li>
 <li><b>Jetzt bestellen</b> antippen. Erst damit wird bestellt. <b>Weiter auswählen</b> führt zurück.</li>
 <li>Es erscheint die <b>Nummer</b> der Bestellung mit Posten und Summe („bitte bar zahlen“). Wenn die Bestellung gebracht wird, bar bezahlen.</li>
