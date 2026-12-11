@@ -147,9 +147,9 @@ body.handy .kachel button[data-plus="1"] { background: var(--farbe) padding-box;
   .qrblatt p:last-child { margin-bottom: auto; }
 }
 /* Einrichten-Assistent (Kasse) */
-#assistent, #geraetDlg { width: min(900px, 96vw); max-height: 94vh; max-height: 94dvh; padding: 16px 20px 0; overflow-y: auto; border: none; border-top: 6px solid var(--farbe); border-radius: 12px; background: #fff; color: #111827; }
-#assistent::backdrop, #geraetDlg::backdrop { background: rgba(0, 0, 0, .5); }
-#assistent button, #assistent input[type=number], #assistent #vereinFeld, #geraetDlg button { min-height: 44px; }
+#assistent, #geraetDlg, #belegtDlg { width: min(900px, 96vw); max-height: 94vh; max-height: 94dvh; padding: 16px 20px 0; overflow-y: auto; border: none; border-top: 6px solid var(--farbe); border-radius: 12px; background: #fff; color: #111827; }
+#assistent::backdrop, #geraetDlg::backdrop, #belegtDlg::backdrop { background: rgba(0, 0, 0, .5); }
+#assistent button, #assistent input[type=number], #assistent #vereinFeld, #geraetDlg button, #belegtDlg button { min-height: 44px; }
 #assistent #vereinFeld { width: 100%; }
 #assistent #tische { width: 5em; }
 #assistent h2 { margin-top: .2em; color: var(--farbe-dunkel); font-weight: 800; }

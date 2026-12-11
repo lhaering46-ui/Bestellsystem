@@ -2,29 +2,33 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<script src="aktuell.js?v=20261208120018"></script>
+<script src="aktuell.js?v=20261211131408"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>QR-Codes drucken</title>
-<link rel="stylesheet" href="stil.css?v=20261208120018">
+<link rel="stylesheet" href="stil.css?v=20261211131408">
 </head>
 <body>
 <div class="nurbildschirm">
   <h1>QR-Codes drucken</h1>
-  <p id="fehler" class="aus" hidden>Bitte zuerst die Kasse öffnen. Dort steht der Link „QR-Codes drucken“.</p>
+  <p id="fehler" class="aus" hidden>Bitte die QR-Codes über die Kasse öffnen. Dort steht der Link „QR-Codes drucken“.</p>
   <div id="steuerung">
     <p><label>Anzahl Tische: <input type="number" id="anzahl" min="1" max="99" value="10" inputmode="numeric"></label>
       <button id="drucken" class="gross" style="width:auto;padding:.5em 1.5em">Drucken</button></p>
-    <p class="klein">Jeder QR-Code kommt auf eine eigene A4-Seite. Wird der Kassen-Code neu erzeugt (z. B. Browserdaten am Tablet gelöscht), müssen alle QR-Codes neu gedruckt werden.</p>
+    <p class="klein">Jeder QR-Code kommt auf eine eigene A4-Seite. Wird der Kassen-Code oder der Schutz-Schlüssel neu erzeugt (z. B. Browserdaten am Tablet gelöscht), müssen alle QR-Codes neu gedruckt werden.</p>
   </div>
 </div>
 <div id="blaetter"></div>
 
-<script src="qrcode.js?v=20261208120018"></script>
+<script src="qrcode.js?v=20261211131408"></script>
 <script>
   const $ = (id) => document.getElementById(id);
   // Der Code kommt aus der Adresse (zum Drucken am Laptop) oder aus dem Speicher des Tablets. Erzeugt wird er nur in der Kasse.
   const code = (new URLSearchParams(location.search).get('kasse') || localStorage.getItem('kassenCode') || '').toUpperCase();
-  const gueltig = /^[A-Z0-9]{8}$/.test(code); // sonst könnte ein Link beliebigen Text in die Seite bringen
+  // k = Fingerabdruck der Kasse (Schutz vor falschen Kassen), kommt aus der Adresse oder aus dem Schlüssel im Speicher des Tablets
+  let k = new URLSearchParams(location.search).get('k');
+  // aus dem Speicher nur, wenn er zur selben Kasse gehört (am Laptop kann dort eine andere Kasse liegen)
+  if (!k && code === localStorage.getItem('kassenCode')) try { k = JSON.parse(localStorage.getItem('kassenSchluessel')).abdruck; } catch {}
+  const gueltig = /^[A-Z0-9]{8}$/.test(code) && /^[A-Za-z0-9_-]{22}$/.test(k); // sonst könnte ein Link beliebigen Text in die Seite bringen
   const esc = (s) => s.replace(/[&<>"]/g, (c) => '&#' + c.charCodeAt(0) + ';');
   // Name und Farbe liegen im Speicher dieses Tablets. Am Laptop (nur ?kasse=) fehlen sie: dann Vorgabe-Farbe und Band ohne Text.
   const name = (localStorage.getItem('vereinsName') || '').slice(0, 60);
@@ -33,7 +37,7 @@
 
   function blatt(tisch) {
     const q = qrcode(0, 'M');
-    q.addData(new URL('bestellen.html?kasse=' + code + '&tisch=' + tisch, location.href).href);
+    q.addData(new URL('bestellen.html?kasse=' + code + '&k=' + k + '&tisch=' + tisch, location.href).href);
     q.make();
     return `<section class="qrblatt">
       <p class="vname">${esc(name)}</p>

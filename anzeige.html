@@ -2,10 +2,10 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<script src="aktuell.js?v=20261208120018"></script>
+<script src="aktuell.js?v=20261211131408"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Anzeige</title>
-<link rel="stylesheet" href="stil.css?v=20261208120018">
+<link rel="stylesheet" href="stil.css?v=20261211131408">
 </head>
 <body>
 <div class="kopf">
@@ -25,26 +25,27 @@
   <p id="leer" class="klein">Keine offenen Bestellungen.</p>
 </div>
 
-<script src="peerjs.min.js?v=20261208120018"></script>
-<script src="karte.js?v=20261208120018"></script>
-<script src="verbindung.js?v=20261208120018"></script>
-<script src="geraet.js?v=20261208120018"></script>
+<script src="peerjs.min.js?v=20261211131408"></script>
+<script src="karte.js?v=20261211131408"></script>
+<script src="verbindung.js?v=20261211131408"></script>
+<script src="geraet.js?v=20261211131408"></script>
 <script>
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => '&#' + c.charCodeAt(0) + ';');
   const zahl = (x) => (Number.isInteger(x) ? x : 0);
-  // Eigene Namen im Speicher (anzeigeKasse, anzeigeSchluessel, anzeigeKategorien): Würstchenwürfeln liegt auf derselben Adresse.
+  // Eigene Namen im Speicher (anzeigeKasse, anzeigeSchluessel, anzeigeAbdruck, anzeigeKategorien): Würstchenwürfeln liegt auf derselben Adresse.
 
-  // Der Geräte-QR-Code der Kasse öffnet diese Seite mit ?kasse=…&schluessel=…. Beides wandert in den Speicher
+  // Der Geräte-QR-Code der Kasse öffnet diese Seite mit ?kasse=…&schluessel=…&k=… (k = Fingerabdruck der Kasse). Alles wandert in den Speicher
   // und verschwindet aus der Adresse (Verlauf, Lesezeichen). Andere Parameter (z. B. ?v= von aktuell.js) bleiben.
   {
-    const u = new URL(location.href), k = u.searchParams.get('kasse'), s = u.searchParams.get('schluessel');
-    if (k !== null || s !== null) {
-      if (/^[A-Z0-9]{8}$/.test(k) && /^[A-Z0-9]{10,40}$/.test(s)) {
+    const u = new URL(location.href), k = u.searchParams.get('kasse'), s = u.searchParams.get('schluessel'), a = u.searchParams.get('k');
+    if (k !== null || s !== null || a !== null) {
+      if (/^[A-Z0-9]{8}$/.test(k) && /^[A-Z0-9]{10,40}$/.test(s) && ABDRUCK_FORM.test(a)) {
         localStorage.setItem('anzeigeKasse', k);
         localStorage.setItem('anzeigeSchluessel', s);
+        localStorage.setItem('anzeigeAbdruck', a);
       }
-      u.searchParams.delete('kasse'); u.searchParams.delete('schluessel');
+      u.searchParams.delete('kasse'); u.searchParams.delete('schluessel'); u.searchParams.delete('k');
       history.replaceState(null, '', u);
     }
   }
@@ -151,24 +152,32 @@
     geraet.senden({ typ: 'tat', id, tat, ...(tat === 'fertig' && { kats: [...new Set(sichtbar(b).map((p) => p.kat))] }) });
   };
 
-  const schluessel = localStorage.getItem('anzeigeSchluessel'), kassenCode = localStorage.getItem('anzeigeKasse');
+  const schluessel = localStorage.getItem('anzeigeSchluessel'), kassenCode = localStorage.getItem('anzeigeKasse'), abdruck = localStorage.getItem('anzeigeAbdruck');
   let geraet = null;
   if (!schluessel || !kassenCode) {
     $('status').hidden = true;
     meldung('Bitte den Geräte-QR-Code an der Kasse scannen (Karte und Einstellungen → Weitere Geräte → Gerät hinzufügen).');
+  } else if (!ABDRUCK_FORM.test(abdruck)) { // gescannt vor dem Schutz der Kasse
+    $('status').hidden = true;
+    meldung('Bitte den Geräte-QR-Code an der Kasse neu scannen.');
   } else {
     geraet = koppelHandy({
+      beiFalsch() { // der geheime Schlüssel geht nur an eine Kasse, die ihren Beweis geliefert hat
+        $('status').textContent = '● nicht erreichbar, wird weiter versucht …';
+        $('status').className = 'aus';
+        meldung('Das ist nicht die Kasse dieses Festes. Bitte an der Kasse nachfragen.');
+      },
       beiStatus(verbunden) {
         $('status').textContent = verbunden ? '● verbunden' : '● nicht erreichbar, wird weiter versucht …';
         $('status').className = verbunden ? 'an' : 'aus';
-        if (verbunden) geraet.senden({ typ: 'anmelden', schluessel });
+        if (verbunden) { meldung(''); geraet.senden({ typ: 'anmelden', schluessel }); } // kommt erst nach gültigem Beweis
       },
       beiNachricht(d) {
         if (d.typ === 'stand') neuerStand(d);
         else if (d.typ === 'abgemeldet') abgemeldet('Abgemeldet, bitte den Geräte-QR-Code neu scannen.');
       },
     });
-    geraet.verbinden(kassenCode);
+    geraet.verbinden(kassenCode, abdruck);
   }
 </script>
 </body>

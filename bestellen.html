@@ -2,10 +2,10 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<script src="aktuell.js?v=20261208120018"></script>
+<script src="aktuell.js?v=20261211131408"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Bestellen</title>
-<link rel="stylesheet" href="stil.css?v=20261208120018">
+<link rel="stylesheet" href="stil.css?v=20261211131408">
 </head>
 <body class="handy">
 <header class="seitenkopf">
@@ -16,6 +16,8 @@
   </div>
 </header>
 <p id="keinKontakt" class="klein" hidden>Kasse nicht erreichbar, wird weiter versucht …</p>
+
+<p id="falscheKasse" class="aus" hidden>Das ist nicht die Kasse dieses Festes. Bitte an der Theke bestellen.</p>
 
 <div id="auswahl" hidden>
   <p id="hinweis" class="aus" hidden></p>
@@ -40,11 +42,11 @@
   <p><button id="nochmal">Noch etwas bestellen</button></p>
 </div>
 
-<script src="peerjs.min.js?v=20261208120018"></script>
-<script src="karte.js?v=20261208120018"></script>
-<script src="verbindung.js?v=20261208120018"></script>
+<script src="peerjs.min.js?v=20261211131408"></script>
+<script src="karte.js?v=20261211131408"></script>
+<script src="verbindung.js?v=20261211131408"></script>
 <script>
-  // Kasse und Tisch stehen im QR-Code: ?kasse=…&tisch=5 (nur Tische, 1 bis 3 Ziffern)
+  // Kasse, Fingerabdruck der Kasse und Tisch stehen im QR-Code: ?kasse=…&k=…&tisch=5 (nur Tische, 1 bis 3 Ziffern)
   const adresse = new URLSearchParams(location.search);
   const tisch = adresse.get('tisch');
   const $ = (id) => document.getElementById(id);
@@ -62,11 +64,18 @@
   localStorage.removeItem('meineBestellungen'); // früher eine Liste im localStorage, die das nächste Handy am selben Gerät sehen konnte
   let meine = JSON.parse(sessionStorage.getItem('meineBestellung'));
   let ansicht = meine ? 'fertig' : 'auswahl';
+  let falsch = false; // die Kasse hat ihren Beweis nicht geliefert: nichts zeigen, nichts senden
 
   const handy = koppelHandy({
+    beiFalsch() {
+      falsch = true;
+      zeigeStatus('aus');
+      zeige();
+    },
     beiStatus(verbunden) {
       zeigeStatus(verbunden ? 'an' : 'aus');
       if (!verbunden) return;
+      if (falsch) { falsch = false; zeige(); }
       handy.senden({ typ: 'karte?' });
       if (offen) handy.senden(offen); // Antwort ging evtl. verloren: die Kasse vergibt keine zweite Nummer
       if (meine?.status === 'neu') handy.senden({ typ: 'status?', ids: [meine.id] }); // währenddessen verpasste Änderungen nachholen
@@ -112,7 +121,7 @@
   function zeigeStatus(zustand) {
     $('status').textContent = '● ' + (zustand === 'an' ? 'verbunden' : zustand ? 'nicht erreichbar' : 'verbinde …');
     $('status').className = zustand;
-    $('keinKontakt').hidden = zustand !== 'aus';
+    $('keinKontakt').hidden = zustand !== 'aus' || falsch; // bei falscher Kasse steht der eigene Hinweis da
   }
 
   function merkeOffen(b) {
@@ -221,7 +230,8 @@
   }
 
   function zeige() {
-    const jetzt = offen ? 'senden' : ansicht;
+    const jetzt = falsch ? '' : offen ? 'senden' : ansicht;
+    $('falscheKasse').hidden = !falsch;
     for (const a of ['auswahl', 'senden', 'fertig']) $(a).hidden = a !== jetzt;
     if (jetzt !== 'auswahl') $('korb').close();
     else {
@@ -281,7 +291,9 @@
   $('nochmal').onclick = () => { meine = null; sessionStorage.removeItem('meineBestellung'); ansicht = 'auswahl'; zeige(); };
 
   // Erst nach 10 s „nicht erreichbar“ zeigen, das erste Verbinden braucht ein paar Sekunden.
-  if (/^\d{1,3}$/.test(tisch || '') && handy.verbinden(adresse.get('kasse') || '')) {
+  const adrAbdruck = adresse.get('k') || '';
+  if (/^\d{1,3}$/.test(tisch || '') && adresse.get('kasse') && !ABDRUCK_FORM.test(adrAbdruck)) $('ort').textContent = 'Dieser QR-Code ist veraltet. Bitte an der Theke bestellen.'; // gedruckt vor dem Schutz der Kasse
+  else if (/^\d{1,3}$/.test(tisch || '') && handy.verbinden(adresse.get('kasse') || '', adrAbdruck)) {
     $('ort').textContent = 'Tisch ' + tisch;
     $('korbTitel').textContent = 'Deine Bestellung · Tisch ' + tisch;
     $('status').hidden = false;

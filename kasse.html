@@ -2,10 +2,10 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<script src="aktuell.js?v=20261208120018"></script>
+<script src="aktuell.js?v=20261211131408"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kasse</title>
-<link rel="stylesheet" href="stil.css?v=20261208120018">
+<link rel="stylesheet" href="stil.css?v=20261211131408">
 </head>
 <body>
 <div class="kopf">
@@ -37,6 +37,13 @@
 <p><button id="sichern">Karte sichern (Datei)</button> <button id="laden">Karte laden (Datei)</button>
 </p>
 </details>
+
+<dialog id="belegtDlg">
+  <div class="akopf"><b>Gäste können gerade nicht bestellen</b><button id="belegtZu" aria-label="Schließen">✕</button></div>
+  <p>Dein Kassen-Code ist auf einem anderen Gerät oder in einem anderen Tab geöffnet.</p>
+  <p>Schließe andere Tabs mit der Kasse. Ist keiner offen, gibt sich vielleicht jemand als deine Kasse aus.</p>
+  <p class="klein">Lass diese Seite offen, sie versucht es weiter.</p>
+</dialog>
 
 <dialog id="geraetDlg">
   <div class="akopf"><b>Gerät hinzufügen</b><button id="geraetZu" aria-label="Schließen">✕</button></div>
@@ -98,12 +105,12 @@
   <div class="anav"><button id="aZurueck">Zurück</button> <button id="aWeiter" class="gruen">Weiter</button></div>
 </dialog>
 
-<script src="peerjs.min.js?v=20261208120018"></script>
-<script src="qrcode.js?v=20261208120018"></script>
-<script src="karte.js?v=20261208120018"></script>
-<script src="bestellungen.js?v=20261208120018"></script>
-<script src="verbindung.js?v=20261208120018"></script>
-<script src="geraet.js?v=20261208120018"></script>
+<script src="peerjs.min.js?v=20261211131408"></script>
+<script src="qrcode.js?v=20261211131408"></script>
+<script src="karte.js?v=20261211131408"></script>
+<script src="bestellungen.js?v=20261211131408"></script>
+<script src="verbindung.js?v=20261211131408"></script>
+<script src="geraet.js?v=20261211131408"></script>
 <script>
   const $ = (id) => document.getElementById(id);
   const stand = JSON.parse(localStorage.getItem('bestellStand')) || leererStand();
@@ -118,6 +125,13 @@
   }
   const kasse = koppelKasse({
     beiStatus(anzahl) { verbunden = anzahl; statusZeigen(); },
+    beiBelegt(belegt) { // Code seit über 20 s woanders belegt: groß warnen, nach dem Wegtippen erst wieder nach einer freien Zeit dazwischen
+      if (belegt) {
+        $('status').textContent = 'Kassen-Code woanders geöffnet';
+        $('status').className = 'aus';
+        if (!$('belegtDlg').open) $('belegtDlg').showModal();
+      } else $('belegtDlg').close(); // beiStatus zeigt gleich danach wieder den normalen Stand
+    },
     beiNachricht(d, antworte, verbindung) {
       if (d.typ === 'karte?') antworte(karteNachricht());
       else if (d.typ === 'status?' && Array.isArray(d.ids)) { // Handy fragt nach dem Verbinden, was aus seinen Bestellungen wurde
@@ -137,7 +151,9 @@
     },
   });
   $('code').textContent = kasse.code;
-  $('qrlink').href = 'qr.html?kasse=' + kasse.code;
+  $('belegtZu').onclick = () => $('belegtDlg').close();
+  // Links und QR-Codes brauchen den Fingerabdruck (k): ohne ihn gibt es keinen Link.
+  kasse.bereit.then((k) => { $('qrlink').href = 'qr.html?kasse=' + kasse.code + '&k=' + k; tischLink(); });
 
   // ---- Verein: Name und Farbe (6 Farben, weißer Text darauf mit Kontrast >= 4.5:1) ----
   const FARBEN = [['Blau', '#1d4f91'], ['Rot', '#b3261e'], ['Grün', '#1e6b3a'], ['Orange', '#b45309'], ['Violett', '#6a3d9a'], ['Petrol', '#0e6d75']];
@@ -195,11 +211,12 @@
     tun(id, tat);
   };
 
-  $('geraetNeu').onclick = () => {
+  $('geraetNeu').onclick = async () => {
+    const abdruck = await kasse.bereit;
     let k = schluessel();
     if (!k) localStorage.setItem('geraeteSchluessel', (k = neuerSchluessel())); // erst bei Bedarf
     const q = qrcode(0, 'M');
-    q.addData(new URL('anzeige.html?kasse=' + kasse.code + '&schluessel=' + k, location.href).href);
+    q.addData(new URL('anzeige.html?kasse=' + kasse.code + '&schluessel=' + k + '&k=' + abdruck, location.href).href);
     q.make();
     $('geraetQr').innerHTML = q.createSvgTag({ cellSize: 1, margin: 4, scalable: true });
     $('geraetDlg').showModal();
@@ -387,20 +404,20 @@
     if (n === 2) $('kartenNeu').append($('kartenOrt'));
     if (n === 3) { $('tische').value = tischZahl(localStorage.getItem('tischAnzahl')); tischLink(); }
     if (n === 4) {
-      const bestellbar = karte.kategorien.some((k) => k.artikel.some((a) => !a.aus));
+      const bestellbar = kasse.abdruck && karte.kategorien.some((k) => k.artikel.some((a) => !a.aus));
       $('probeHinweis').hidden = bestellbar;
       $('probe').hidden = !bestellbar;
       $('probeOk').hidden = true;
       if (bestellbar) {
         const q = qrcode(0, 'M');
-        q.addData(new URL('bestellen.html?kasse=' + kasse.code + '&tisch=1', location.href).href);
+        q.addData(new URL('bestellen.html?kasse=' + kasse.code + '&k=' + kasse.abdruck + '&tisch=1', location.href).href);
         q.make();
         $('probeQr').innerHTML = q.createSvgTag({ cellSize: 1, margin: 4, scalable: true });
       }
     }
   }
 
-  function tischLink() { $('qrDrucken').href = 'qr.html?kasse=' + kasse.code + '&anzahl=' + tischZahl($('tische').value); }
+  function tischLink() { if (kasse.abdruck) $('qrDrucken').href = 'qr.html?kasse=' + kasse.code + '&k=' + kasse.abdruck + '&anzahl=' + tischZahl($('tische').value); }
   $('tische').oninput = tischLink;
   $('tische').onchange = () => { $('tische').value = tischZahl($('tische').value); tischLink(); };
 
